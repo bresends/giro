@@ -56,6 +56,23 @@ export default defineSchema({
     .index("by_rg", ["rg"])
     .index("by_name", ["name"]),
 
+  vehicleMovementHistory: defineTable({
+    movementId: v.id("vehicleMovements"),
+    action: v.union(v.literal("edicao"), v.literal("exclusao")),
+    userId: v.id("users"),
+    at: v.number(),
+    vehicleLabel: v.string(),
+    changes: v.array(
+      v.object({
+        field: v.string(),
+        before: v.optional(v.union(v.string(), v.number())),
+        after: v.optional(v.union(v.string(), v.number())),
+      })
+    ),
+  })
+    .index("by_movement", ["movementId", "at"])
+    .index("by_date", ["at"]),
+
   vehicleMovements: defineTable({
     vehicleId: v.id("vehicles"),
     personnelId: v.id("personnel"),
@@ -77,6 +94,8 @@ export default defineSchema({
     notes: v.optional(v.string()),
     registeredByDeparture: v.optional(v.id("users")),
     registeredByArrival: v.optional(v.id("users")),
+    editCount: v.optional(v.number()),
+    lastEditedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

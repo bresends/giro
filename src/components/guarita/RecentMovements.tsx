@@ -29,7 +29,7 @@ import {
   type TransitState,
 } from "@/lib/giro";
 import { cn } from "@/lib/utils";
-import { driverName, type Movement } from "./types";
+import { canDeleteMovement, driverName, type Movement } from "./types";
 
 const CHIP_STYLES: Record<TransitState, string> = {
   normal: "bg-giro-neutral text-giro-neutral-foreground",
@@ -52,10 +52,12 @@ function TransitChip({ state }: { state: TransitState }) {
 
 function RowActions({
   movement,
+  now,
   onEdit,
   onDelete,
 }: {
   movement: Movement;
+  now: number;
   onEdit: (m: Movement) => void;
   onDelete: (m: Movement) => void;
 }) {
@@ -72,16 +74,18 @@ function RowActions({
       >
         <IconEditar />
       </GiroButton>
-      <GiroButton
-        variant="ghost"
-        size="icon"
-        className="bg-giro-surface-2 text-giro-accent hover:bg-giro-accent-soft"
-        onClick={() => onDelete(movement)}
-        aria-label={`Excluir saída ${prefix}`}
-        title="Excluir saída"
-      >
-        <IconExcluir />
-      </GiroButton>
+      {canDeleteMovement(movement, now) && (
+        <GiroButton
+          variant="ghost"
+          size="icon"
+          className="bg-giro-surface-2 text-giro-accent hover:bg-giro-accent-soft"
+          onClick={() => onDelete(movement)}
+          aria-label={`Excluir saída ${prefix}`}
+          title="Excluir saída"
+        >
+          <IconExcluir />
+        </GiroButton>
+      )}
     </div>
   );
 }
@@ -277,7 +281,7 @@ export function RecentMovements({
                       {distance === null ? "—" : formatKm(distance, true)}
                     </div>
                     <div role="cell">
-                      <RowActions movement={m} onEdit={onEdit} onDelete={onDelete} />
+                      <RowActions movement={m} now={now} onEdit={onEdit} onDelete={onDelete} />
                     </div>
                   </div>
                 );
@@ -320,7 +324,7 @@ export function RecentMovements({
                         </span>
                       )}
                     </div>
-                    <RowActions movement={m} onEdit={onEdit} onDelete={onDelete} />
+                    <RowActions movement={m} now={now} onEdit={onEdit} onDelete={onDelete} />
                   </div>
                 </li>
               );

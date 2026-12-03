@@ -16,7 +16,7 @@ export function collectiveAccountMessage(email: string): string {
 export async function getIndividualUserId(ctx: QueryCtx): Promise<Id<"users"> | null> {
   const userId = await getAuthUserId(ctx);
   if (userId === null) return null;
-  const user = await ctx.db.get(userId);
+  const user = await ctx.db.get("users", userId);
   if (user && isCollectiveEmail(user.email)) {
     throw new ConvexError(collectiveAccountMessage(user.email!));
   }

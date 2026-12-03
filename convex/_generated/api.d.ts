@@ -15,6 +15,7 @@ import type * as http from "../http.js";
 import type * as maintenanceRecords from "../maintenanceRecords.js";
 import type * as migrations_convertRgToNumber from "../migrations/convertRgToNumber.js";
 import type * as migrations_removeColorField from "../migrations/removeColorField.js";
+import type * as movementHistory from "../movementHistory.js";
 import type * as myFunctions from "../myFunctions.js";
 import type * as personnel from "../personnel.js";
 import type * as seedVehicleTypes from "../seedVehicleTypes.js";
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   maintenanceRecords: typeof maintenanceRecords;
   "migrations/convertRgToNumber": typeof migrations_convertRgToNumber;
   "migrations/removeColorField": typeof migrations_removeColorField;
+  movementHistory: typeof movementHistory;
   myFunctions: typeof myFunctions;
   personnel: typeof personnel;
   seedVehicleTypes: typeof seedVehicleTypes;

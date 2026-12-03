@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errors";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -186,7 +187,7 @@ export function EditMovementModal({
 
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao atualizar movimentação");
+      setError(errorMessage(err, "Erro ao atualizar movimentação"));
     } finally {
       setIsSubmitting(false);
     }
