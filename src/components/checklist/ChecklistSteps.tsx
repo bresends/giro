@@ -70,7 +70,7 @@ function VehicleCard({ vehicle }: { vehicle: ChecklistVehicle }) {
 /** Rodapé fixo com a ação principal (Footer do design). */
 function StickyFooter({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 mt-auto flex flex-col items-center gap-3 bg-white px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-giro-separator">
+    <div className="sticky bottom-0 z-10 mt-auto flex flex-col items-center gap-3 bg-giro-bg px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       {children}
     </div>
   );
