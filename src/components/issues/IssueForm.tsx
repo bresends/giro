@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { giroPanel } from "@/components/giro/page";
 import { cn } from "@/lib/utils";
 import { Id } from "../../../convex/_generated/dataModel";
-import { SimpleSelect } from "../common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { ISSUE_SEVERITY_LABELS, ISSUE_STATUS_LABELS, type IssueSeverity, type IssueStatus } from "./issueLabels";
 
 export interface IssueFormData {
@@ -86,10 +86,10 @@ export function IssueForm({ initialData, vehicles, onSubmit, onCancel, isEdit = 
         </p>
       )}
 
-      <SimpleSelect
+      <ComboboxSelect
         label="Viatura"
         value={formData.vehicleId}
-        onChange={(e) => setFormData({ ...formData, vehicleId: e.target.value as Id<"vehicles"> })}
+        onValueChange={(value) => setFormData({ ...formData, vehicleId: value as Id<"vehicles"> })}
         options={vehicles.map((vehicle) => ({
           value: vehicle._id,
           label: `${vehicle.operationalPrefix} · ${vehicle.plate}`,
@@ -127,18 +127,18 @@ export function IssueForm({ initialData, vehicles, onSubmit, onCancel, isEdit = 
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <SimpleSelect
+        <ComboboxSelect
           label="Gravidade"
           value={formData.severity}
-          onChange={(e) => setFormData({ ...formData, severity: e.target.value as IssueSeverity })}
+          onValueChange={(value) => setFormData({ ...formData, severity: value as IssueSeverity })}
           options={toOptions(ISSUE_SEVERITY_LABELS)}
           required
         />
         {isEdit && (
-          <SimpleSelect
+          <ComboboxSelect
             label="Status"
             value={formData.status || "open"}
-            onChange={(e) => setFormData({ ...formData, status: e.target.value as IssueStatus })}
+            onValueChange={(value) => setFormData({ ...formData, status: value as IssueStatus })}
             options={toOptions(ISSUE_STATUS_LABELS)}
             required
           />

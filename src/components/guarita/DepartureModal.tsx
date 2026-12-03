@@ -11,7 +11,6 @@ import {
   giroField,
   giroInfoBox,
   giroLabel,
-  giroSelect,
 } from "@/components/giro/styles";
 import { cn } from "@/lib/utils";
 import {
@@ -26,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
-import { SimpleSelect } from "../common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import {
   Combobox,
   ComboboxContent,
@@ -291,14 +290,13 @@ export function DepartureModal({ open, onOpenChange }: DepartureModalProps) {
               <Label htmlFor="destinationType" className={giroLabel}>
                 Tipo de destino
               </Label>
-              <SimpleSelect
+              <ComboboxSelect
                 id="destinationType"
                 value={formData.destinationType}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setFormData({
                     ...formData,
-                    destinationType: e.target
-                      .value as typeof formData.destinationType,
+                    destinationType: value as typeof formData.destinationType,
                   })
                 }
                 options={[
@@ -309,7 +307,6 @@ export function DepartureModal({ open, onOpenChange }: DepartureModalProps) {
                   { value: "outro", label: "Outro" },
                 ]}
                 placeholder="Selecione o tipo"
-                className={giroSelect}
               />
             </div>
 

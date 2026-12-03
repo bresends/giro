@@ -3,7 +3,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, List, ListOrdered, Redo2, Undo2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { SimpleSelect } from "../common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { DatePicker } from "../common/DatePicker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -270,14 +270,14 @@ export function MaintenanceForm({
       <section aria-labelledby="manutencao-viatura-titulo" className={section}>
         <h2 id="manutencao-viatura-titulo" className={sectionTitle}>Viatura e situação</h2>
         <div className="flex flex-col gap-2">
-          <SimpleSelect
+          <ComboboxSelect
             label="Viatura"
             value={formData.vehicleId}
-            onChange={(e) => {
-              const selectedVehicle = vehicles.find((v) => v._id === e.target.value);
+            onValueChange={(value) => {
+              const selectedVehicle = vehicles.find((v) => v._id === value);
               setFormData({
                 ...formData,
-                vehicleId: e.target.value as Id<"vehicles">,
+                vehicleId: value as Id<"vehicles">,
                 kmAtMaintenance: selectedVehicle?.currentKm || 0,
               });
             }}
@@ -297,13 +297,13 @@ export function MaintenanceForm({
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <SimpleSelect
+          <ComboboxSelect
             label="Tipo"
             value={formData.type}
-            onChange={(e) =>
+            onValueChange={(value) =>
               setFormData({
                 ...formData,
-                type: e.target.value as "preventive" | "corrective",
+                type: value as "preventive" | "corrective",
               })
             }
             options={[
@@ -313,13 +313,13 @@ export function MaintenanceForm({
             required
           />
 
-          <SimpleSelect
+          <ComboboxSelect
             label="Status"
             value={formData.status}
-            onChange={(e) =>
+            onValueChange={(value) =>
               setFormData({
                 ...formData,
-                status: e.target.value as MaintenanceFormData["status"],
+                status: value as MaintenanceFormData["status"],
               })
             }
             options={MAINTENANCE_STATUS_ORDER.map((status) => ({ value: status, label: MAINTENANCE_STATUS_LABELS[status] }))}

@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Check,
-  ChevronDown,
   Copy,
   Hourglass,
   Siren,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { GiroButton } from "@/components/giro/giro-button";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { computeShiftStats } from "./shiftStats";
 import { shiftTitle } from "./shiftReport";
 import { driverName, type Movement } from "./types";
@@ -244,21 +244,14 @@ export function ShiftReportView({
             <label htmlFor="plantao" className="text-[15px] font-semibold">
               Plantão
             </label>
-            <div className="relative">
-              <select
-                id="plantao"
-                value={selected}
-                onChange={(e) => onSelectShift(Number(e.target.value))}
-                className="h-11 w-full appearance-none rounded-xl bg-giro-surface-2 pr-10 pl-3.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-giro-accent/25"
-              >
-                {shifts.map((s, i) => (
-                  <option key={s.startMs} value={i}>
-                    {formatShiftRange(s)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-[18px] -translate-y-1/2 text-giro-muted" />
-            </div>
+            <ComboboxSelect
+              id="plantao"
+              value={String(selected)}
+              onValueChange={(value) => onSelectShift(Number(value))}
+              options={shifts.map((s, i) => ({ value: String(i), label: formatShiftRange(s) }))}
+              emptyMessage="Nenhum plantão encontrado."
+              className="border-0 bg-giro-surface-2 text-sm"
+            />
             <p className="text-xs leading-[1.45] text-giro-muted">Escolha outro plantão para recopiar um relatório anterior.</p>
           </div>
 

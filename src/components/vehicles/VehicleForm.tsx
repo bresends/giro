@@ -1,10 +1,9 @@
-import { FormEvent, ReactNode, SelectHTMLAttributes, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { FormEvent, ReactNode, useState } from "react";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { giroErrorBox } from "@/components/giro/styles";
-import { cn } from "@/lib/utils";
 import { Id } from "../../../convex/_generated/dataModel";
 
 interface VehicleFormData {
@@ -66,40 +65,6 @@ function Field({
       </Label>
       {children}
       {hint && <p className="text-xs text-giro-muted">{hint}</p>}
-    </div>
-  );
-}
-
-function NativeSelect({
-  options,
-  placeholder,
-  className,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & {
-  options: { value: string; label: string }[];
-  placeholder?: string;
-}) {
-  return (
-    <div className="relative">
-      <select
-        className={cn(
-          "h-11 w-full appearance-none rounded-xl border border-giro-separator bg-white pr-10 pl-3.5 text-[15px] text-giro-fg outline-none transition-[color,box-shadow] focus-visible:border-giro-accent focus-visible:ring-[3px] focus-visible:ring-giro-accent/25 invalid:text-giro-muted",
-          className,
-        )}
-        {...props}
-      >
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {options.map((option) => (
-          <option key={option.value} value={option.value} className="text-giro-fg">
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-giro-muted" />
     </div>
   );
 }
@@ -199,13 +164,13 @@ export function VehicleForm({
         </Field>
 
         <Field id="typeId" label="Tipo de viatura" required>
-          <NativeSelect
+          <ComboboxSelect
             id="typeId"
             value={formData.typeId}
-            onChange={(e) =>
+            onValueChange={(value) =>
               setFormData({
                 ...formData,
-                typeId: e.target.value as Id<"vehicleTypes">,
+                typeId: value as Id<"vehicleTypes">,
               })
             }
             options={vehicleTypes.map((type) => ({
@@ -287,13 +252,13 @@ export function VehicleForm({
 
       <FormSection title="Uso e manutenção">
         <Field id="ownershipType" label="Propriedade" required>
-          <NativeSelect
+          <ComboboxSelect
             id="ownershipType"
             value={formData.ownershipType}
-            onChange={(e) =>
+            onValueChange={(value) =>
               setFormData({
                 ...formData,
-                ownershipType: e.target.value as VehicleFormData["ownershipType"],
+                ownershipType: value as VehicleFormData["ownershipType"],
               })
             }
             options={[
@@ -305,13 +270,13 @@ export function VehicleForm({
         </Field>
 
         <Field id="serviceType" label="Uso atual" required>
-          <NativeSelect
+          <ComboboxSelect
             id="serviceType"
             value={formData.serviceType}
-            onChange={(e) =>
+            onValueChange={(value) =>
               setFormData({
                 ...formData,
-                serviceType: e.target.value as VehicleFormData["serviceType"],
+                serviceType: value as VehicleFormData["serviceType"],
               })
             }
             options={[

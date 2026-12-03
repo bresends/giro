@@ -15,9 +15,6 @@ export const giroLabel = "text-[13px] font-medium text-giro-fg";
 export const giroField =
   "h-11 rounded-xl border-giro-separator bg-white px-3.5 text-[15px] shadow-none md:text-[15px] placeholder:text-giro-muted focus-visible:border-giro-accent focus-visible:ring-giro-accent/40";
 
-export const giroSelect =
-  "h-11 rounded-xl border-giro-separator bg-white px-3 text-[15px] md:text-[15px] focus-visible:ring-giro-accent/30 focus-visible:ring-offset-0";
-
 /** Aplicado ao `InputGroup` do Combobox. */
 export const giroCombobox =
   "h-11 w-full rounded-xl border-giro-separator bg-white shadow-none text-[15px] has-[[data-slot=input-group-control]:focus-visible]:border-giro-accent has-[[data-slot=input-group-control]:focus-visible]:ring-giro-accent/20";

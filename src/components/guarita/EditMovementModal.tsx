@@ -18,12 +18,11 @@ import {
   giroErrorBox,
   giroField,
   giroLabel,
-  giroSelect,
 } from "@/components/giro/styles";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SimpleSelect } from "../common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 
 interface Movement {
   _id: Id<"vehicleMovements">;
@@ -217,13 +216,13 @@ export function EditMovementModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="edit-vehicle" text="Viatura" isRequired>
-              <SimpleSelect
+              <ComboboxSelect
                 id="edit-vehicle"
                 value={formData.vehicleId}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setFormData({
                     ...formData,
-                    vehicleId: e.target.value as Id<"vehicles">,
+                    vehicleId: value as Id<"vehicles">,
                   })
                 }
                 options={
@@ -234,18 +233,17 @@ export function EditMovementModal({
                 }
                 placeholder="Selecione a viatura"
                 required
-                className={giroSelect}
               />
             </Field>
 
             <Field id="edit-personnel" text="Motorista" isRequired>
-              <SimpleSelect
+              <ComboboxSelect
                 id="edit-personnel"
                 value={formData.personnelId}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setFormData({
                     ...formData,
-                    personnelId: e.target.value as Id<"personnel">,
+                    personnelId: value as Id<"personnel">,
                   })
                 }
                 options={
@@ -256,20 +254,19 @@ export function EditMovementModal({
                 }
                 placeholder="Selecione o motorista"
                 required
-                className={giroSelect}
               />
             </Field>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="edit-destinationType" text="Tipo de destino">
-              <SimpleSelect
+              <ComboboxSelect
                 id="edit-destinationType"
                 value={formData.destinationType}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setFormData({
                     ...formData,
-                    destinationType: e.target.value as typeof formData.destinationType,
+                    destinationType: value as typeof formData.destinationType,
                   })
                 }
                 options={[
@@ -280,7 +277,6 @@ export function EditMovementModal({
                   { value: "outro", label: "Outro" },
                 ]}
                 placeholder="Selecione o tipo"
-                className={giroSelect}
               />
             </Field>
 
