@@ -1,26 +1,15 @@
 import { Badge } from "@/components/ui/badge";
+import { MAINTENANCE_TYPE_LABELS, type MaintenanceType } from "./maintenanceLabels";
 
-interface MaintenanceTypeBadgeProps {
-  type: "preventive" | "corrective";
-}
+const TYPE_TONE: Record<MaintenanceType, string> = {
+  preventive: "bg-giro-neutral text-giro-neutral-foreground",
+  corrective: "bg-giro-warning-soft text-giro-warning-soft-foreground",
+};
 
-export function MaintenanceTypeBadge({ type }: MaintenanceTypeBadgeProps) {
-  const typeConfig = {
-    preventive: {
-      label: "Preventiva",
-      className: "bg-giro-neutral text-giro-neutral-foreground",
-    },
-    corrective: {
-      label: "Corretiva",
-      className: "bg-giro-warning text-giro-warning-foreground",
-    },
-  };
-
-  const config = typeConfig[type];
-
+export function MaintenanceTypeBadge({ type }: { type: MaintenanceType }) {
   return (
-    <Badge variant="outline" className={config.className}>
-      {config.label}
+    <Badge variant="secondary" className={TYPE_TONE[type]}>
+      {MAINTENANCE_TYPE_LABELS[type]}
     </Badge>
   );
 }

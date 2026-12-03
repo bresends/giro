@@ -1,126 +1,78 @@
-import "./admin.css";
 import { useQuery } from "convex/react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { Shield } from "@gravity-ui/icons";
+import { Plus } from "lucide-react";
 import { api } from "../../convex/_generated/api";
-import { StatCard } from "../components/dashboard/StatCard";
 import { VehicleList } from "../components/vehicles/VehicleList";
 import { AlertsSection } from "../components/alerts/AlertsSection";
 import { Loading } from "../components/common/Loading";
-import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Truck, CheckCircle, Wrench, Briefcase, AlertTriangle, ShieldCheck, ExternalLink } from "lucide-react";
+import { Metric, MetricsPanel, PageContainer, PageHeader, SectionHeader } from "@/components/giro/page";
 
 export function DashboardPage() {
-  const navigate = useNavigate();
   const stats = useQuery(api.vehicles.getStats);
   const allVehicles = useQuery(api.vehicles.list, {});
   const alerts = useQuery(api.alerts.getMaintenanceAlerts);
   const alertsSummary = useQuery(api.alerts.getAlertsSummary);
 
   if (stats === undefined || allVehicles === undefined || alerts === undefined || alertsSummary === undefined) {
-    return <Loading text="Carregando dashboard..." />;
+    return <Loading text="Carregando visão geral..." />;
   }
 
   return (
-    <div className="admin-page space-y-6">
-      <div>
-        <h1 className="text-giro-heading leading-tight font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Visão geral da frota
-        </p>
-      </div>
-
-      {/* Métricas principais */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard
-          title="Total de Viaturas"
-          value={stats.total}
-          icon={Truck}
-          iconColor="text-muted-foreground"
-        />
-        <StatCard
-          title="Ativas"
-          value={stats.active}
-          subtitle={`${stats.activePercentage}% da frota`}
-          icon={CheckCircle}
-          iconColor="text-green-500"
-        />
-        <StatCard
-          title="Em Manutenção"
-          value={stats.inMaintenance}
-          subtitle={`${stats.inMaintenancePercentage}% da frota`}
-          icon={Wrench}
-          iconColor="text-orange-500"
-        />
-        <StatCard
-          title="Operacionais"
-          value={stats.operational}
-          subtitle={`${stats.backup} em backup`}
-          icon={Briefcase}
-          iconColor="text-muted-foreground"
-        />
-        <StatCard
-          title="Alertas"
-          value={alertsSummary.total}
-          subtitle={alertsSummary.critical > 0 ? `${alertsSummary.critical} críticos` : "Tudo em ordem"}
-          icon={AlertTriangle}
-          iconColor={alertsSummary.critical > 0 ? "text-red-500" : alertsSummary.high > 0 ? "text-orange-500" : "text-green-500"}
-        />
-      </div>
-
-      {/* Acesso ao Sistema Guarita */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center">
-                <ShieldCheck className="w-8 h-8 text-foreground" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold flex items-center gap-2">
-                  Sistema Guarita
-                  <ExternalLink className="w-4 h-4" />
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Controle de saídas e chegadas de viaturas
-                </p>
-              </div>
-            </div>
-            <Button
-              size="lg"
-              onClick={() => navigate("/guarita")}
-            >
-              <ShieldCheck className="w-5 h-5 mr-2" />
-              Acessar Guarita
+    <PageContainer>
+      <PageHeader
+        title="Visão geral"
+        description={`Frota do 8º Batalhão · ${stats.total} ${stats.total === 1 ? "viatura" : "viaturas"}`}
+        actions={
+          <>
+            <Button variant="secondary" asChild>
+              <Link to="/guarita"><Shield className="size-4" />Abrir guarita</Link>
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <Button size="lg" asChild>
+              <Link to="/vehicles/new"><Plus />Nova viatura</Link>
+            </Button>
+          </>
+        }
+      />
 
-      {/* Alertas */}
+      <section aria-labelledby="frota-titulo" className="flex flex-col gap-3.5">
+        <SectionHeader id="frota-titulo" title="Situação da frota" />
+        <MetricsPanel>
+          <Metric label="Viaturas" value={stats.total} sub={`${stats.backup} em backup`} />
+          <Metric label="Ativas" value={stats.active} sub={`${stats.activePercentage}% da frota`} />
+          <Metric label="Operacionais" value={stats.operational} sub="Prontas para o serviço" />
+          <Metric
+            label="Em manutenção"
+            value={stats.inMaintenance}
+            sub={`${stats.inMaintenancePercentage}% da frota`}
+            tone={stats.inMaintenance > 0 ? "warning" : undefined}
+          />
+          <Metric
+            label="Alertas"
+            value={alertsSummary.total}
+            sub={alertsSummary.critical > 0 ? `${alertsSummary.critical} críticos` : "Tudo em ordem"}
+            tone={alertsSummary.critical > 0 ? "accent" : undefined}
+          />
+        </MetricsPanel>
+      </section>
+
       {alertsSummary.hasAlerts && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-orange-500" />
-              Alertas de Manutenção
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AlertsSection alerts={alerts} />
-          </CardContent>
-        </Card>
+        <section aria-labelledby="alertas-titulo" className="flex flex-col gap-3.5">
+          <SectionHeader id="alertas-titulo" title="Atenção agora" count={alerts.length} description="Manutenções vencidas, próximas ou longas demais." />
+          <AlertsSection alerts={alerts} />
+        </section>
       )}
 
-      {/* Lista de viaturas */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Todas as Viaturas</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <VehicleList vehicles={allVehicles as any} />
-        </CardContent>
-      </Card>
-    </div>
+      <section aria-labelledby="viaturas-titulo" className="flex flex-col gap-3.5">
+        <SectionHeader
+          id="viaturas-titulo"
+          title="Viaturas"
+          count={allVehicles.length}
+          actions={<Button variant="link" size="sm" asChild><Link to="/vehicles">Ver todas</Link></Button>}
+        />
+        <VehicleList vehicles={allVehicles as any} />
+      </section>
+    </PageContainer>
   );
 }

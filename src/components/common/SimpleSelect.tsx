@@ -1,4 +1,5 @@
-import { SelectHTMLAttributes, forwardRef } from "react";
+import { SelectHTMLAttributes, forwardRef, useId } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SelectOption {
@@ -14,38 +15,42 @@ interface SimpleSelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const SimpleSelect = forwardRef<HTMLSelectElement, SimpleSelectProps>(
-  ({ label, error, options, placeholder, className = "", ...props }, ref) => {
+  ({ label, error, options, placeholder, className = "", id, ...props }, ref) => {
+    const generatedId = useId();
+    const selectId = id ?? generatedId;
     return (
-      <div className="w-full space-y-2">
+      <div className="flex w-full flex-col gap-2">
         {label && (
-          <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+          <label htmlFor={selectId} className="text-[13px] font-medium text-giro-fg">
             {label}
-            {props.required && <span className="text-red-500 ml-1">*</span>}
+            {props.required && <span className="ml-1 text-giro-accent">*</span>}
           </label>
         )}
-        <select
-          ref={ref}
-          className={cn(
-            "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
-            error && "border-red-500",
-            className
-          )}
-          {...props}
-        >
-          {placeholder && (
-            <option value="" disabled>
-              {placeholder}
-            </option>
-          )}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        {error && (
-          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-        )}
+        <div className="relative">
+          <select
+            ref={ref}
+            id={selectId}
+            aria-invalid={error ? true : undefined}
+            className={cn(
+              "flex h-11 w-full appearance-none rounded-xl border border-giro-separator bg-white py-2 pr-10 pl-3.5 text-[15px] text-giro-fg outline-none transition-[color,box-shadow] focus-visible:border-giro-accent focus-visible:ring-[3px] focus-visible:ring-giro-accent/25 disabled:cursor-not-allowed disabled:bg-giro-surface-2 disabled:opacity-60 aria-invalid:border-giro-accent",
+              className
+            )}
+            {...props}
+          >
+            {placeholder && (
+              <option value="" disabled>
+                {placeholder}
+              </option>
+            )}
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-giro-muted" />
+        </div>
+        {error && <p className="text-[13px] text-giro-accent">{error}</p>}
       </div>
     );
   }

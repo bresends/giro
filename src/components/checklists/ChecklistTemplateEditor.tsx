@@ -1,12 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Italic, List, ListOrdered, Redo2, Undo2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface ChecklistTemplateEditorProps {
   initialValue: string;
   onSave: (content: string) => Promise<void>;
+}
+
+function ToolbarButton({
+  label,
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(active && "bg-white text-giro-accent hover:bg-white")}
+    >
+      {children}
+    </Button>
+  );
 }
 
 export function ChecklistTemplateEditor({ initialValue, onSave }: ChecklistTemplateEditorProps) {
@@ -17,20 +48,16 @@ export function ChecklistTemplateEditor({ initialValue, onSave }: ChecklistTempl
     content: initialValue || "",
     editorProps: {
       attributes: {
-        "aria-label": "Template do Checklist",
+        "aria-label": "Lista de materiais",
         class:
-          "min-h-[600px] max-h-[800px] overflow-y-auto px-4 py-3 text-sm outline-none prose prose-sm dark:prose-invert max-w-none [&_p]:my-1.5 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-6",
+          "giro-prose min-h-[420px] max-h-[720px] max-w-none overflow-y-auto px-4 py-3 text-[15px] text-giro-fg outline-none [&_p]:my-1.5 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-6",
       },
     },
   });
 
-  // Keep editor content in sync when initialValue changes
   useEffect(() => {
-    if (editor && initialValue !== undefined) {
-      // Avoid resetting content if the editor already matches the initialValue
-      if (editor.getHTML() !== initialValue) {
-        editor.commands.setContent(initialValue);
-      }
+    if (editor && initialValue !== undefined && editor.getHTML() !== initialValue) {
+      editor.commands.setContent(initialValue);
     }
   }, [initialValue, editor]);
 
@@ -38,102 +65,75 @@ export function ChecklistTemplateEditor({ initialValue, onSave }: ChecklistTempl
     if (!editor) return;
     setIsSaving(true);
     try {
-      const html = editor.getHTML();
-      // If editor is empty or only contains an empty paragraph, send empty string
-      const finalHtml = editor.isEmpty ? "" : html;
-      await onSave(finalHtml);
+      await onSave(editor.isEmpty ? "" : editor.getHTML());
     } finally {
       setIsSaving(false);
     }
   };
 
-  const toolbarButtonClass = "size-8";
-
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-lg border border-input bg-background shadow-xs focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 p-2">
-          <Button
-            type="button"
-            variant={editor?.isActive("bold") ? "secondary" : "ghost"}
-            size="icon-sm"
-            className={toolbarButtonClass}
-            onClick={() => editor?.chain().focus().toggleBold().run()}
+    <div className="flex flex-col gap-4">
+      <div className="overflow-hidden rounded-xl border border-giro-separator bg-white focus-within:border-giro-accent focus-within:ring-[3px] focus-within:ring-giro-accent/25">
+        <div role="toolbar" aria-label="Formatação" className="flex flex-wrap items-center gap-1 border-b border-giro-separator bg-giro-surface-2 p-1.5">
+          <ToolbarButton
+            label="Negrito"
+            active={editor?.isActive("bold")}
             disabled={!editor?.can().chain().focus().toggleBold().run()}
-            title="Negrito"
+            onClick={() => editor?.chain().focus().toggleBold().run()}
           >
-            <Bold className="w-4 h-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor?.isActive("italic") ? "secondary" : "ghost"}
-            size="icon-sm"
-            className={toolbarButtonClass}
-            onClick={() => editor?.chain().focus().toggleItalic().run()}
+            <Bold />
+          </ToolbarButton>
+          <ToolbarButton
+            label="Itálico"
+            active={editor?.isActive("italic")}
             disabled={!editor?.can().chain().focus().toggleItalic().run()}
-            title="Itálico"
+            onClick={() => editor?.chain().focus().toggleItalic().run()}
           >
-            <Italic className="w-4 h-4" />
-          </Button>
+            <Italic />
+          </ToolbarButton>
 
-          <div className="mx-1 h-5 w-px bg-border" />
+          <div aria-hidden="true" className="mx-1 h-5 w-px bg-giro-separator" />
 
-          <Button
-            type="button"
-            variant={editor?.isActive("bulletList") ? "secondary" : "ghost"}
-            size="icon-sm"
-            className={toolbarButtonClass}
+          <ToolbarButton
+            label="Lista com marcadores"
+            active={editor?.isActive("bulletList")}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            title="Lista com Marcadores"
           >
-            <List className="w-4 h-4" />
-          </Button>
-          <Button
-            type="button"
-            variant={editor?.isActive("orderedList") ? "secondary" : "ghost"}
-            size="icon-sm"
-            className={toolbarButtonClass}
+            <List />
+          </ToolbarButton>
+          <ToolbarButton
+            label="Lista numerada"
+            active={editor?.isActive("orderedList")}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            title="Lista Numerada"
           >
-            <ListOrdered className="w-4 h-4" />
-          </Button>
+            <ListOrdered />
+          </ToolbarButton>
 
-          <div className="mx-1 h-5 w-px bg-border" />
+          <div aria-hidden="true" className="mx-1 h-5 w-px bg-giro-separator" />
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className={toolbarButtonClass}
-            onClick={() => editor?.chain().focus().undo().run()}
+          <ToolbarButton
+            label="Desfazer"
             disabled={!editor?.can().chain().focus().undo().run()}
-            title="Desfazer"
+            onClick={() => editor?.chain().focus().undo().run()}
           >
-            <Undo2 className="w-4 h-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className={toolbarButtonClass}
-            onClick={() => editor?.chain().focus().redo().run()}
+            <Undo2 />
+          </ToolbarButton>
+          <ToolbarButton
+            label="Refazer"
             disabled={!editor?.can().chain().focus().redo().run()}
-            title="Refazer"
+            onClick={() => editor?.chain().focus().redo().run()}
           >
-            <Redo2 className="w-4 h-4" />
-          </Button>
+            <Redo2 />
+          </ToolbarButton>
         </div>
 
-        {/* Editor Area */}
-        <EditorContent editor={editor} className="bg-white dark:bg-input" />
+        <EditorContent editor={editor} className="bg-white" />
       </div>
 
       <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isSaving || !editor} className="px-6">
-          <Save className="w-4 h-4 mr-2" />
-          {isSaving ? "Salvando..." : "Salvar Lista de Materiais"}
+        <Button size="lg" onClick={() => void handleSave()} disabled={isSaving || !editor}>
+          <Save />
+          {isSaving ? "Salvando..." : "Salvar lista de materiais"}
         </Button>
       </div>
     </div>

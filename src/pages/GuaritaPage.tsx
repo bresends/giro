@@ -117,7 +117,6 @@ export function GuaritaPage() {
         open={editModalOpen}
         onOpenChange={setEditModalOpen}
         movement={selectedMovement}
-        appearance="giro"
       />
 
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>

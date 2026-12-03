@@ -10,7 +10,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { GiroButton } from "@/components/giro/giro-button";
 import {
   giroDialog,
@@ -55,8 +54,6 @@ interface EditMovementModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   movement: Movement | null;
-  /** "giro" aplica a direção Placar (guarita); o admin usa o visual padrão. */
-  appearance?: "default" | "giro";
 }
 
 /** Data local no formato do input type="date" (toISOString usaria UTC). */
@@ -71,22 +68,18 @@ function Field({
   id,
   text,
   isRequired,
-  giro,
   children,
 }: {
   id?: string;
   text: string;
   isRequired?: boolean;
-  giro: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className={giro ? giroLabel : undefined}>
+      <Label htmlFor={id} className={giroLabel}>
         {text}{" "}
-        {isRequired && (
-          <span className={giro ? "text-giro-accent" : "text-red-500"}>*</span>
-        )}
+        {isRequired && <span className="text-giro-accent">*</span>}
       </Label>
       {children}
     </div>
@@ -97,11 +90,7 @@ export function EditMovementModal({
   open,
   onOpenChange,
   movement,
-  appearance = "default",
 }: EditMovementModalProps) {
-  const giro = appearance === "giro";
-  const field = giro ? giroField : undefined;
-  const select = giro ? giroSelect : undefined;
 
   const vehicles = useQuery(api.vehicles.listSimple, {});
   const personnel = useQuery(api.personnel.list, { activeOnly: true });
@@ -207,36 +196,27 @@ export function EditMovementModal({
   return (
     <Dialog open={open && movement !== null} onOpenChange={onOpenChange}>
       <DialogContent
-        className={giro ? cn(giroDialog, "sm:max-w-2xl") : "max-w-2xl light text-foreground"}
+        className={cn(giroDialog, "sm:max-w-2xl")}
       >
         <DialogHeader>
-          <DialogTitle className={giro ? giroDialogTitle : undefined}>
-            {giro ? "Editar movimentação" : "Editar Movimentação"}
-          </DialogTitle>
-          <DialogDescription className={giro ? giroDialogDescription : undefined}>
+          <DialogTitle className={giroDialogTitle}>Editar movimentação</DialogTitle>
+          <DialogDescription className={giroDialogDescription}>
             Atualize as informações da saída da viatura.
           </DialogDescription>
         </DialogHeader>
 
         {!movement ? (
-          <p>Carregando...</p>
+          <p className="text-sm text-giro-muted">Carregando...</p>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
           {error && (
-            <div
-              role="alert"
-              className={
-                giro
-                  ? giroErrorBox
-                  : "bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-md p-3 text-sm text-red-800 dark:text-red-200"
-              }
-            >
+            <div role="alert" className={giroErrorBox}>
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="edit-vehicle" text="Viatura" isRequired giro={giro}>
+            <Field id="edit-vehicle" text="Viatura" isRequired>
               <SimpleSelect
                 id="edit-vehicle"
                 value={formData.vehicleId}
@@ -254,11 +234,11 @@ export function EditMovementModal({
                 }
                 placeholder="Selecione a viatura"
                 required
-                className={select}
+                className={giroSelect}
               />
             </Field>
 
-            <Field id="edit-personnel" text="Motorista" isRequired giro={giro}>
+            <Field id="edit-personnel" text="Motorista" isRequired>
               <SimpleSelect
                 id="edit-personnel"
                 value={formData.personnelId}
@@ -276,13 +256,13 @@ export function EditMovementModal({
                 }
                 placeholder="Selecione o motorista"
                 required
-                className={select}
+                className={giroSelect}
               />
             </Field>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="edit-destinationType" text="Tipo de destino" giro={giro}>
+            <Field id="edit-destinationType" text="Tipo de destino">
               <SimpleSelect
                 id="edit-destinationType"
                 value={formData.destinationType}
@@ -300,11 +280,11 @@ export function EditMovementModal({
                   { value: "outro", label: "Outro" },
                 ]}
                 placeholder="Selecione o tipo"
-                className={select}
+                className={giroSelect}
               />
             </Field>
 
-            <Field id="destination" text="Destino" isRequired giro={giro}>
+            <Field id="destination" text="Destino" isRequired>
               <Input
                 id="destination"
                 value={formData.destination}
@@ -313,13 +293,13 @@ export function EditMovementModal({
                 }
                 placeholder="Ex: Av. Goiás, 123"
                 required
-                className={field}
+                className={giroField}
               />
             </Field>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field id="departureKm" text="KM saída" isRequired giro={giro}>
+            <Field id="departureKm" text="KM saída" isRequired>
               <Input
                 id="departureKm"
                 type="number"
@@ -329,11 +309,11 @@ export function EditMovementModal({
                   setFormData({ ...formData, departureKm: Number(e.target.value) })
                 }
                 required
-                className={field}
+                className={giroField}
               />
             </Field>
 
-            <Field id="arrivalKm" text="KM chegada" giro={giro}>
+            <Field id="arrivalKm" text="KM chegada">
               <Input
                 id="arrivalKm"
                 type="number"
@@ -343,13 +323,13 @@ export function EditMovementModal({
                   setFormData({ ...formData, arrivalKm: Number(e.target.value) || 0 })
                 }
                 placeholder="Opcional"
-                className={field}
+                className={giroField}
               />
             </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <Field id="departureDate" text="Data saída" isRequired giro={giro}>
+            <Field id="departureDate" text="Data saída" isRequired>
               <Input
                 id="departureDate"
                 type="date"
@@ -358,11 +338,11 @@ export function EditMovementModal({
                   setFormData({ ...formData, departureDate: e.target.value })
                 }
                 required
-                className={field}
+                className={giroField}
               />
             </Field>
 
-            <Field id="departureTime" text="Horário saída" isRequired giro={giro}>
+            <Field id="departureTime" text="Horário saída" isRequired>
               <Input
                 id="departureTime"
                 type="time"
@@ -371,13 +351,13 @@ export function EditMovementModal({
                   setFormData({ ...formData, departureTime: e.target.value })
                 }
                 required
-                className={field}
+                className={giroField}
               />
             </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <Field id="arrivalDate" text="Data chegada" giro={giro}>
+            <Field id="arrivalDate" text="Data chegada">
               <Input
                 id="arrivalDate"
                 type="date"
@@ -385,11 +365,11 @@ export function EditMovementModal({
                 onChange={(e) =>
                   setFormData({ ...formData, arrivalDate: e.target.value })
                 }
-                className={field}
+                className={giroField}
               />
             </Field>
 
-            <Field id="arrivalTime" text="Horário chegada" giro={giro}>
+            <Field id="arrivalTime" text="Horário chegada">
               <Input
                 id="arrivalTime"
                 type="time"
@@ -397,12 +377,12 @@ export function EditMovementModal({
                 onChange={(e) =>
                   setFormData({ ...formData, arrivalTime: e.target.value })
                 }
-                className={field}
+                className={giroField}
               />
             </Field>
           </div>
 
-          <Field id="notes" text="Observações" giro={giro}>
+          <Field id="notes" text="Observações">
             <Input
               id="notes"
               value={formData.notes}
@@ -410,41 +390,23 @@ export function EditMovementModal({
                 setFormData({ ...formData, notes: e.target.value })
               }
               placeholder="Observações adicionais (opcional)"
-              className={field}
+              className={giroField}
             />
           </Field>
 
-          <DialogFooter className={giro ? "pt-1" : undefined}>
-            {giro ? (
-              <>
-                <GiroButton
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancelar
-                </GiroButton>
-                <GiroButton type="submit" variant="primary" size="lg" disabled={isSubmitting}>
-                  {isSubmitting ? "Salvando..." : "Salvar alterações"}
-                </GiroButton>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Atualizando..." : "Atualizar"}
-                </Button>
-              </>
-            )}
+          <DialogFooter className="pt-1">
+            <GiroButton
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
+              Cancelar
+            </GiroButton>
+            <GiroButton type="submit" variant="primary" size="lg" disabled={isSubmitting}>
+              {isSubmitting ? "Salvando..." : "Salvar alterações"}
+            </GiroButton>
           </DialogFooter>
           </form>
         )}

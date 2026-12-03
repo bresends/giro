@@ -1,13 +1,11 @@
-import "./admin.css";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation } from "convex/react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
-import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card";
-import { IssueForm } from "../components/issues/IssueForm";
+import { IssueForm, type IssueFormData } from "../components/issues/IssueForm";
 import { Loading } from "../components/common/Loading";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { EmptyState, PageContainer, PageHeader } from "@/components/giro/page";
 
 export function IssueFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,41 +13,31 @@ export function IssueFormPage() {
   const isEdit = !!id;
 
   const vehicles = useQuery(api.vehicles.listSimple, {});
-  const issue = useQuery(
-    api.vehicleIssues.get,
-    id ? { id: id as Id<"vehicleIssues"> } : "skip"
-  );
+  const issue = useQuery(api.vehicleIssues.get, id ? { id: id as Id<"vehicleIssues"> } : "skip");
 
   const createIssue = useMutation(api.vehicleIssues.create);
   const updateIssue = useMutation(api.vehicleIssues.update);
 
-  const handleSubmit = async (data: any) => {
-    try {
-      if (isEdit && id) {
-        await updateIssue({
-          id: id as Id<"vehicleIssues">,
-          ...data,
-        });
-        navigate(`/issues/${id}`);
-      } else {
-        const newId = await createIssue({
-          vehicleId: data.vehicleId,
-          title: data.title,
-          description: data.description,
-          severity: data.severity,
-        });
-        navigate(`/issues/${newId}`);
-      }
-    } catch (error) {
-      throw error;
-    }
-  };
+  const back = isEdit && id ? { to: `/issues/${id}`, label: "Problema" } : { to: "/issues", label: "Problemas" };
 
-  const handleCancel = () => {
+  const handleSubmit = async (data: IssueFormData) => {
     if (isEdit && id) {
-      navigate(`/issues/${id}`);
+      await updateIssue({
+        id: id as Id<"vehicleIssues">,
+        title: data.title,
+        description: data.description,
+        severity: data.severity,
+        status: data.status ?? "open",
+      });
+      void navigate(`/issues/${id}`);
     } else {
-      navigate("/issues");
+      const newId = await createIssue({
+        vehicleId: data.vehicleId as Id<"vehicles">,
+        title: data.title,
+        description: data.description,
+        severity: data.severity,
+      });
+      void navigate(`/issues/${newId}`);
     }
   };
 
@@ -59,62 +47,42 @@ export function IssueFormPage() {
 
   if (isEdit && issue === null) {
     return (
-      <div className="admin-page rounded-2xl border bg-card px-4 py-12 text-center">
-        <h3 className="text-lg font-medium mb-2">Problema não encontrado</h3>
-        <Button onClick={() => navigate("/issues")}>Voltar para lista</Button>
-      </div>
+      <PageContainer>
+        <PageHeader title="Editar problema" back={{ to: "/issues", label: "Problemas" }} />
+        <EmptyState
+          title="Problema não encontrado"
+          description="Ele pode ter sido excluído."
+          action={<Button variant="secondary" asChild><Link to="/issues">Ver problemas</Link></Button>}
+        />
+      </PageContainer>
     );
   }
 
   return (
-    <div className="admin-page space-y-6 max-w-3xl">
-      <div>
-        <Button variant="ghost" size="sm" onClick={handleCancel}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <h1 className="text-giro-heading leading-tight font-bold tracking-tight mt-2">
-          {isEdit ? "Editar Problema" : "Novo Problema"}
-        </h1>
-        <p className="text-muted-foreground">
-          {isEdit
-            ? "Atualize as informações do problema"
-            : "Preencha os dados para registrar um novo problema"}
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {isEdit ? "Dados do Problema" : "Cadastro de Problema"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <IssueForm
-            initialData={
-              isEdit && issue
-                ? {
-                    vehicleId: issue.vehicleId,
-                    title: issue.title,
-                    description: issue.description,
-                    severity: issue.severity,
-                    status: issue.status,
-                  }
-                : undefined
-            }
-            vehicles={
-              vehicles?.map((v) => ({
-                _id: v._id,
-                operationalPrefix: v.operationalPrefix,
-                plate: v.plate,
-              })) || []
-            }
-            onSubmit={handleSubmit}
-            onCancel={handleCancel}
-            isEdit={isEdit}
-          />
-        </CardContent>
-      </Card>
-    </div>
+    <PageContainer className="max-w-[880px]">
+      <PageHeader
+        back={back}
+        title={isEdit ? "Editar problema" : "Novo problema"}
+        description={isEdit ? "Atualize as informações e o andamento do problema." : "Registre um defeito ou ocorrência em uma viatura."}
+      />
+      <IssueForm
+        key={id ?? "new"}
+        initialData={
+          isEdit && issue
+            ? {
+                vehicleId: issue.vehicleId,
+                title: issue.title,
+                description: issue.description,
+                severity: issue.severity,
+                status: issue.status,
+              }
+            : undefined
+        }
+        vehicles={vehicles.map((v) => ({ _id: v._id, operationalPrefix: v.operationalPrefix, plate: v.plate }))}
+        onSubmit={handleSubmit}
+        onCancel={() => void navigate(back.to)}
+        isEdit={isEdit}
+      />
+    </PageContainer>
   );
 }

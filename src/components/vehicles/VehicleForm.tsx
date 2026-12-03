@@ -1,9 +1,11 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, SelectHTMLAttributes, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { giroErrorBox } from "@/components/giro/styles";
+import { cn } from "@/lib/utils";
 import { Id } from "../../../convex/_generated/dataModel";
-import { SimpleSelect } from "../common/SimpleSelect";
 
 interface VehicleFormData {
   plate: string;
@@ -29,6 +31,77 @@ interface VehicleFormProps {
   onSubmit: (data: VehicleFormData) => Promise<void>;
   onCancel: () => void;
   isEdit?: boolean;
+}
+
+function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-5 rounded-[20px] bg-white p-5 sm:p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[17px] font-semibold">{title}</h2>
+        {description && <p className="text-[13px] text-giro-muted">{description}</p>}
+      </div>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
+function Field({
+  id,
+  label,
+  required,
+  hint,
+  children,
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>
+        {label}
+        {required && <span aria-hidden="true" className="text-giro-accent">*</span>}
+      </Label>
+      {children}
+      {hint && <p className="text-xs text-giro-muted">{hint}</p>}
+    </div>
+  );
+}
+
+function NativeSelect({
+  options,
+  placeholder,
+  className,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  options: { value: string; label: string }[];
+  placeholder?: string;
+}) {
+  return (
+    <div className="relative">
+      <select
+        className={cn(
+          "h-11 w-full appearance-none rounded-xl border border-giro-separator bg-white pr-10 pl-3.5 text-[15px] text-giro-fg outline-none transition-[color,box-shadow] focus-visible:border-giro-accent focus-visible:ring-[3px] focus-visible:ring-giro-accent/25 invalid:text-giro-muted",
+          className,
+        )}
+        {...props}
+      >
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
+        {options.map((option) => (
+          <option key={option.value} value={option.value} className="text-giro-fg">
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-giro-muted" />
+    </div>
+  );
 }
 
 export function VehicleForm({
@@ -59,19 +132,15 @@ export function VehicleForm({
 
   if (vehicleTypes.length === 0) {
     return (
-      <div className="text-center p-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-        <h3 className="text-lg font-medium text-yellow-800 dark:text-yellow-200">
-          Nenhum tipo de viatura cadastrado
-        </h3>
-        <p className="mt-2 text-yellow-700 dark:text-yellow-300">
+      <div className="flex flex-col items-start gap-3 rounded-[20px] bg-giro-warning-soft p-6 text-giro-warning-soft-foreground">
+        <h2 className="text-[17px] font-semibold">Nenhum tipo de viatura cadastrado</h2>
+        <p className="text-sm">
           É necessário cadastrar tipos de viatura antes de criar uma nova
           viatura. Entre em contato com o administrador do sistema.
         </p>
-        <div className="mt-4">
-          <Button variant="secondary" onClick={onCancel}>
-            Voltar
-          </Button>
-        </div>
+        <Button variant="secondary" className="bg-white" onClick={onCancel}>
+          Voltar
+        </Button>
       </div>
     );
   }
@@ -97,18 +166,15 @@ export function VehicleForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-5">
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-md p-3">
-          <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+        <div role="alert" className={giroErrorBox}>
+          {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="operationalPrefix">
-            Prefixo Operacional <span className="text-red-500">*</span>
-          </Label>
+      <FormSection title="Identificação" description="Como a viatura aparece na guarita e nos relatórios.">
+        <Field id="operationalPrefix" label="Prefixo operacional" required>
           <Input
             id="operationalPrefix"
             value={formData.operationalPrefix}
@@ -118,12 +184,9 @@ export function VehicleForm({
             placeholder="Ex: ABT-01"
             required
           />
-        </div>
+        </Field>
 
-        <div className="space-y-2">
-          <Label htmlFor="plate">
-            Placa <span className="text-red-500">*</span>
-          </Label>
+        <Field id="plate" label="Placa" required>
           <Input
             id="plate"
             value={formData.plate}
@@ -133,31 +196,30 @@ export function VehicleForm({
             placeholder="Ex: ABC-1234"
             required
           />
-        </div>
-      </div>
+        </Field>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <SimpleSelect
-          label="Tipo de Viatura"
-          value={formData.typeId}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              typeId: e.target.value as Id<"vehicleTypes">,
-            })
-          }
-          options={vehicleTypes.map((type) => ({
-            value: type._id,
-            label: `${type.name} - ${type.description}`,
-          }))}
-          placeholder="Selecione o tipo"
-          required
-        />
+        <Field id="typeId" label="Tipo de viatura" required>
+          <NativeSelect
+            id="typeId"
+            value={formData.typeId}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                typeId: e.target.value as Id<"vehicleTypes">,
+              })
+            }
+            options={vehicleTypes.map((type) => ({
+              value: type._id,
+              label: `${type.name} - ${type.description}`,
+            }))}
+            placeholder="Selecione o tipo"
+            required
+          />
+        </Field>
+      </FormSection>
 
-        <div className="space-y-2">
-          <Label htmlFor="brand">
-            Marca <span className="text-red-500">*</span>
-          </Label>
+      <FormSection title="Veículo" description="Dados do documento do veículo.">
+        <Field id="brand" label="Marca" required>
           <Input
             id="brand"
             value={formData.brand}
@@ -167,14 +229,9 @@ export function VehicleForm({
             placeholder="Ex: Mercedes-Benz"
             required
           />
-        </div>
-      </div>
+        </Field>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="model">
-            Modelo <span className="text-red-500">*</span>
-          </Label>
+        <Field id="model" label="Modelo" required>
           <Input
             id="model"
             value={formData.model}
@@ -184,12 +241,9 @@ export function VehicleForm({
             placeholder="Ex: Atego 1719"
             required
           />
-        </div>
+        </Field>
 
-        <div className="space-y-2">
-          <Label htmlFor="year">
-            Ano <span className="text-red-500">*</span>
-          </Label>
+        <Field id="year" label="Ano" required>
           <Input
             id="year"
             type="number"
@@ -201,14 +255,9 @@ export function VehicleForm({
             max={new Date().getFullYear() + 1}
             required
           />
-        </div>
-      </div>
+        </Field>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="chassisNumber">
-            N° Chassi <span className="text-red-500">*</span>
-          </Label>
+        <Field id="chassisNumber" label="Nº do chassi" required>
           <Input
             id="chassisNumber"
             value={formData.chassisNumber}
@@ -221,12 +270,9 @@ export function VehicleForm({
             placeholder="Ex: 9BW..."
             required
           />
-        </div>
+        </Field>
 
-        <div className="space-y-2">
-          <Label htmlFor="renavam">
-            Renavam <span className="text-red-500">*</span>
-          </Label>
+        <Field id="renavam" label="Renavam" required>
           <Input
             id="renavam"
             value={formData.renavam}
@@ -236,14 +282,51 @@ export function VehicleForm({
             placeholder="Ex: 12345678900"
             required
           />
-        </div>
-      </div>
+        </Field>
+      </FormSection>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="nextMaintenanceKm">
-            Próxima Revisão (km)
-          </Label>
+      <FormSection title="Uso e manutenção">
+        <Field id="ownershipType" label="Propriedade" required>
+          <NativeSelect
+            id="ownershipType"
+            value={formData.ownershipType}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                ownershipType: e.target.value as VehicleFormData["ownershipType"],
+              })
+            }
+            options={[
+              { value: "propria", label: "Própria" },
+              { value: "locada", label: "Locada" },
+            ]}
+            required
+          />
+        </Field>
+
+        <Field id="serviceType" label="Uso atual" required>
+          <NativeSelect
+            id="serviceType"
+            value={formData.serviceType}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                serviceType: e.target.value as VehicleFormData["serviceType"],
+              })
+            }
+            options={[
+              { value: "operational", label: "Serviço operacional" },
+              { value: "backup", label: "Backup" },
+            ]}
+            required
+          />
+        </Field>
+
+        <Field
+          id="nextMaintenanceKm"
+          label="Próxima revisão (km)"
+          hint="Opcional. KM da próxima manutenção preventiva."
+        >
           <Input
             id="nextMaintenanceKm"
             type="number"
@@ -257,53 +340,15 @@ export function VehicleForm({
             min={0}
             placeholder="Ex: 15000"
           />
-          <p className="text-xs text-muted-foreground">
-            Opcional - KM da próxima manutenção preventiva
-          </p>
-        </div>
+        </Field>
+      </FormSection>
 
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <SimpleSelect
-          label="Propriedade"
-          value={formData.ownershipType}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              ownershipType: e.target.value as VehicleFormData["ownershipType"],
-            })
-          }
-          options={[
-            { value: "propria", label: "Própria" },
-            { value: "locada", label: "Locada" },
-          ]}
-          required
-        />
-
-        <SimpleSelect
-          label="Uso Atual"
-          value={formData.serviceType}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              serviceType: e.target.value as VehicleFormData["serviceType"],
-            })
-          }
-          options={[
-            { value: "operational", label: "Serviço Operacional" },
-            { value: "backup", label: "Backup" },
-          ]}
-          required
-        />
-      </div>
-
-      <div className="flex gap-3 pt-4">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Salvando..." : isEdit ? "Atualizar" : "Cadastrar"}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+      <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          {isSubmitting ? "Salvando..." : isEdit ? "Salvar alterações" : "Cadastrar viatura"}
         </Button>
       </div>
     </form>

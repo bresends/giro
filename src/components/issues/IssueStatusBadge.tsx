@@ -1,41 +1,17 @@
-import { Badge } from "@/components/ui/badge";
-import { AlertCircle, Clock, CheckCircle, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ISSUE_STATUS_LABELS, type IssueStatus } from "./issueLabels";
 
-interface IssueStatusBadgeProps {
-  status: "open" | "in_progress" | "resolved" | "closed";
-}
+const STYLES: Record<IssueStatus, string> = {
+  open: "bg-giro-accent-soft text-giro-accent-soft-foreground",
+  in_progress: "bg-giro-warning-soft text-giro-warning-soft-foreground",
+  resolved: "bg-giro-success-soft text-giro-success-soft-foreground",
+  closed: "bg-giro-neutral text-giro-neutral-foreground",
+};
 
-export function IssueStatusBadge({ status }: IssueStatusBadgeProps) {
-  const variants = {
-    open: {
-      label: "Aberto",
-      icon: AlertCircle,
-      className: "bg-giro-accent-soft text-giro-accent-soft-foreground",
-    },
-    in_progress: {
-      label: "Em Andamento",
-      icon: Clock,
-      className: "bg-giro-neutral text-giro-neutral-foreground",
-    },
-    resolved: {
-      label: "Resolvido",
-      icon: CheckCircle,
-      className: "bg-giro-success-soft text-giro-success-soft-foreground",
-    },
-    closed: {
-      label: "Fechado",
-      icon: XCircle,
-      className: "bg-giro-neutral text-giro-neutral-foreground",
-    },
-  };
-
-  const variant = variants[status];
-  const Icon = variant.icon;
-
+export function IssueStatusBadge({ status }: { status: IssueStatus }) {
   return (
-    <Badge variant="secondary" className={`${variant.className} gap-1`}>
-      <Icon className="w-3 h-3" />
-      {variant.label}
-    </Badge>
+    <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap", STYLES[status])}>
+      {ISSUE_STATUS_LABELS[status]}
+    </span>
   );
 }

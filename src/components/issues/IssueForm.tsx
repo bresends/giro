@@ -3,15 +3,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { giroPanel } from "@/components/giro/page";
+import { cn } from "@/lib/utils";
 import { Id } from "../../../convex/_generated/dataModel";
 import { SimpleSelect } from "../common/SimpleSelect";
+import { ISSUE_SEVERITY_LABELS, ISSUE_STATUS_LABELS, type IssueSeverity, type IssueStatus } from "./issueLabels";
 
-interface IssueFormData {
+export interface IssueFormData {
   vehicleId: Id<"vehicles"> | "";
   title: string;
   description: string;
-  severity: "low" | "medium" | "high" | "critical";
-  status?: "open" | "in_progress" | "resolved" | "closed";
+  severity: IssueSeverity;
+  status?: IssueStatus;
 }
 
 interface IssueFormProps {
@@ -26,13 +29,14 @@ interface IssueFormProps {
   isEdit?: boolean;
 }
 
-export function IssueForm({
-  initialData,
-  vehicles,
-  onSubmit,
-  onCancel,
-  isEdit = false,
-}: IssueFormProps) {
+const toOptions = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+function Required() {
+  return <span aria-hidden="true" className="text-giro-accent">*</span>;
+}
+
+export function IssueForm({ initialData, vehicles, onSubmit, onCancel, isEdit = false }: IssueFormProps) {
   const [formData, setFormData] = useState<IssueFormData>(
     initialData || {
       vehicleId: "",
@@ -40,9 +44,8 @@ export function IssueForm({
       description: "",
       severity: "medium",
       status: "open",
-    }
+    },
   );
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,19 +57,16 @@ export function IssueForm({
       setError("Selecione uma viatura");
       return;
     }
-
     if (!formData.title.trim()) {
       setError("O título é obrigatório");
       return;
     }
-
     if (!formData.description.trim()) {
       setError("A descrição é obrigatória");
       return;
     }
 
     setIsSubmitting(true);
-
     try {
       await onSubmit(formData);
     } catch (err) {
@@ -77,108 +77,80 @@ export function IssueForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={(e) => void handleSubmit(e)} className={cn(giroPanel, "flex flex-col gap-5 p-6")}>
+      <h2 className="text-[17px] font-semibold">{isEdit ? "Dados do problema" : "Registro do problema"}</h2>
+
       {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 rounded-md p-3">
-          <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
-        </div>
+        <p role="alert" className="rounded-2xl bg-giro-accent-soft px-4 py-3 text-sm text-giro-accent-soft-foreground">
+          {error}
+        </p>
       )}
 
       <SimpleSelect
         label="Viatura"
         value={formData.vehicleId}
-        onChange={(e) =>
-          setFormData({
-            ...formData,
-            vehicleId: e.target.value as Id<"vehicles">,
-          })
-        }
+        onChange={(e) => setFormData({ ...formData, vehicleId: e.target.value as Id<"vehicles"> })}
         options={vehicles.map((vehicle) => ({
           value: vehicle._id,
-          label: `${vehicle.operationalPrefix} - ${vehicle.plate}`,
+          label: `${vehicle.operationalPrefix} · ${vehicle.plate}`,
         }))}
         placeholder="Selecione a viatura"
         required
         disabled={isEdit}
       />
 
-      <div className="space-y-2">
-        <Label htmlFor="title">
-          Título <span className="text-red-500">*</span>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="title" className="gap-1">
+          Título <Required />
         </Label>
         <Input
           id="title"
           value={formData.title}
-          onChange={(e) =>
-            setFormData({ ...formData, title: e.target.value })
-          }
-          placeholder="Ex: Pneu furado, luz queimada, etc."
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          placeholder="Ex.: pneu furado, luz queimada"
           required
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="description">
-          Descrição <span className="text-red-500">*</span>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="description" className="gap-1">
+          Descrição <Required />
         </Label>
         <Textarea
           id="description"
           value={formData.description}
-          onChange={(e) =>
-            setFormData({ ...formData, description: e.target.value })
-          }
-          placeholder="Descreva o problema em detalhes..."
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          placeholder="Descreva o problema em detalhes"
           rows={4}
           required
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <SimpleSelect
           label="Gravidade"
           value={formData.severity}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              severity: e.target.value as IssueFormData["severity"],
-            })
-          }
-          options={[
-            { value: "low", label: "Baixa" },
-            { value: "medium", label: "Média" },
-            { value: "high", label: "Alta" },
-            { value: "critical", label: "Crítica" },
-          ]}
+          onChange={(e) => setFormData({ ...formData, severity: e.target.value as IssueSeverity })}
+          options={toOptions(ISSUE_SEVERITY_LABELS)}
           required
         />
-
         {isEdit && (
           <SimpleSelect
             label="Status"
             value={formData.status || "open"}
-            onChange={(e) =>
-              setFormData({
-                ...formData,
-                status: e.target.value as IssueFormData["status"],
-              })
-            }
-            options={[
-              { value: "open", label: "Aberto" },
-              { value: "in_progress", label: "Em Andamento" },
-              { value: "resolved", label: "Resolvido" },
-              { value: "closed", label: "Fechado" },
-            ]}
+            onChange={(e) => setFormData({ ...formData, status: e.target.value as IssueStatus })}
+            options={toOptions(ISSUE_STATUS_LABELS)}
             required
           />
         )}
       </div>
 
-      <div className="flex gap-3 pt-4">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Salvando..." : isEdit ? "Atualizar" : "Cadastrar"}
-        </Button>
-        <Button type="button" variant="secondary" onClick={onCancel}>
+      <div className="flex flex-col-reverse gap-2.5 border-t border-giro-separator pt-5 sm:flex-row sm:justify-end">
+        <Button type="button" variant="secondary" size="lg" onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          {isSubmitting ? "Salvando..." : isEdit ? "Salvar alterações" : "Registrar problema"}
         </Button>
       </div>
     </form>

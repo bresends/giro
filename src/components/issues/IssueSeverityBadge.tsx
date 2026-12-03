@@ -1,22 +1,17 @@
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { ISSUE_SEVERITY_LABELS, type IssueSeverity } from "./issueLabels";
 
-interface IssueSeverityBadgeProps {
-  severity: "low" | "medium" | "high" | "critical";
-}
+const STYLES: Record<IssueSeverity, string> = {
+  low: "bg-giro-neutral text-giro-neutral-foreground",
+  medium: "bg-giro-warning-soft text-giro-warning-soft-foreground",
+  high: "bg-giro-warning text-giro-warning-foreground",
+  critical: "bg-giro-accent text-white",
+};
 
-export function IssueSeverityBadge({ severity }: IssueSeverityBadgeProps) {
-  const variants = {
-    low: { label: "Baixa", className: "bg-giro-neutral text-giro-neutral-foreground" },
-    medium: { label: "Média", className: "bg-giro-warning-soft text-giro-warning-soft-foreground" },
-    high: { label: "Alta", className: "bg-giro-warning text-giro-warning-foreground" },
-    critical: { label: "Crítica", className: "bg-giro-accent-soft text-giro-accent-soft-foreground" },
-  };
-
-  const variant = variants[severity];
-
+export function IssueSeverityBadge({ severity }: { severity: IssueSeverity }) {
   return (
-    <Badge variant="secondary" className={variant.className}>
-      {variant.label}
-    </Badge>
+    <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap", STYLES[severity])}>
+      {ISSUE_SEVERITY_LABELS[severity]}
+    </span>
   );
 }

@@ -7,14 +7,14 @@ interface VehicleActivityBadgeProps {
 export function VehicleActivityBadge({ inMaintenance }: VehicleActivityBadgeProps) {
   if (inMaintenance) {
     return (
-      <Badge variant="destructive" className="bg-giro-warning text-giro-warning-foreground">
-        Em Manutenção
+      <Badge variant="secondary" className="bg-giro-warning text-giro-warning-foreground">
+        Em manutenção
       </Badge>
     );
   }
 
   return (
-    <Badge variant="default" className="bg-giro-success-soft text-giro-success-soft-foreground">
+    <Badge variant="secondary" className="bg-giro-success-soft text-giro-success-soft-foreground">
       Ativa
     </Badge>
   );
