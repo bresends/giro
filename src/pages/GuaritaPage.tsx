@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 import { GiroButton } from "@/components/giro/giro-button";
 import { giroDialog, giroDialogDescription, giroDialogTitle } from "@/components/giro/styles";
 import {
@@ -71,7 +72,7 @@ export function GuaritaPage() {
       toast.success("Movimentação excluída.");
     } catch (error) {
       console.error("Erro ao deletar:", error);
-      toast.error(error instanceof Error ? error.message : "Erro ao excluir movimentação");
+      toast.error(errorMessage(error, "Erro ao excluir movimentação"));
     } finally {
       setDeleting(false);
     }

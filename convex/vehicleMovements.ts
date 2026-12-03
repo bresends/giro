@@ -1,7 +1,14 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { query, mutation, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { getIndividualUserId } from "./collectiveAccounts";
+import {
+  DELETE_WINDOW_MS,
+  diffMovement,
+  recordMovementHistory,
+  requireIndividualUserId,
+  snapshotMovement,
+} from "./movementHistory";
 
 // Helper: get current KM for a vehicle from its latest completed movement
 export async function getCurrentKm(ctx: QueryCtx, vehicleId: Id<"vehicles">) {
@@ -49,6 +56,9 @@ async function enrichMovements(ctx: QueryCtx, movements: Doc<"vehicleMovements">
         arrivalTime: movement.arrivalTime,
         status: movement.status,
         notes: movement.notes,
+        createdAt: movement._creationTime,
+        editCount: movement.editCount ?? 0,
+        lastEditedAt: movement.lastEditedAt ?? null,
         registeredByDepartureName: registeredByUser?.name ?? registeredByUser?.email ?? null,
         vehicle: vehicle
           ? {
@@ -423,6 +433,7 @@ export const update = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const userId = await requireIndividualUserId(ctx);
     const { id, ...updateData } = args;
 
     const movement = await ctx.db.get(id);
@@ -465,11 +476,26 @@ export const update = mutation({
       );
     }
 
+    // O formulário de edição envia horários sem segundos; o mesmo minuto não conta como alteração.
+    for (const field of ["departureTime", "arrivalTime"] as const) {
+      const sent = updateData[field];
+      const stored = movement[field];
+      if (sent !== undefined && stored !== undefined && Math.floor(sent / 60_000) === Math.floor(stored / 60_000)) {
+        delete updateData[field];
+      }
+    }
+
+    const changes = await diffMovement(ctx, movement, updateData);
+    if (changes.length === 0) return id;
+
     const now = Date.now();
     await ctx.db.patch(id, {
       ...updateData,
+      editCount: (movement.editCount ?? 0) + 1,
+      lastEditedAt: now,
       updatedAt: now,
     });
+    await recordMovementHistory(ctx, { movement, action: "edicao", userId, changes });
 
     return id;
   },
@@ -551,12 +577,24 @@ export const listFiltered = query({
 export const remove = mutation({
   args: { id: v.id("vehicleMovements") },
   handler: async (ctx, args) => {
+    const userId = await requireIndividualUserId(ctx);
     const movement = await ctx.db.get(args.id);
     if (!movement) {
       throw new Error("Movimento não encontrado");
     }
 
-    // Allow deleting all movements (including completed ones)
+    if (Date.now() - movement._creationTime > DELETE_WINDOW_MS) {
+      throw new ConvexError(
+        "Este registro foi lançado há mais de 10 minutos e não pode mais ser excluído. Se houver erro, edite o registro: a alteração fica no histórico."
+      );
+    }
+
+    await recordMovementHistory(ctx, {
+      movement,
+      action: "exclusao",
+      userId,
+      changes: await snapshotMovement(ctx, movement),
+    });
     await ctx.db.delete(args.id);
     return args.id;
   },

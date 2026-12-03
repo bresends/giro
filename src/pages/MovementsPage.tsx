@@ -34,7 +34,9 @@ import {
 } from "@/components/giro/page";
 import { Loading } from "../components/common/Loading";
 import { EditMovementModal } from "../components/guarita/EditMovementModal";
-import { driverName, type Movement as GuaritaMovement } from "../components/guarita/types";
+import { MovementHistoryDialog } from "../components/movements/MovementHistoryDialog";
+import { errorMessage } from "@/lib/errors";
+import { canDeleteMovement, driverName, type Movement as GuaritaMovement } from "../components/guarita/types";
 import {
   destinationTypeLabel,
   formatKm,
@@ -84,12 +86,36 @@ function formatShortDate(ms: number) {
   return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 }
 
+function EditedChip({
+  movement,
+  onOpen,
+}: {
+  movement: Movement;
+  onOpen: (target: { movementId: Id<"vehicleMovements">; title: string }) => void;
+}) {
+  const count = movement.editCount ?? 0;
+  if (count === 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        onOpen({ movementId: movement._id, title: `Histórico de ${movement.vehicle?.operationalPrefix ?? "movimentação"}` })
+      }
+      className="inline-flex h-6 items-center rounded-full bg-giro-warning-soft px-2.5 text-xs font-semibold whitespace-nowrap text-giro-warning-soft-foreground outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-giro-accent/30"
+    >
+      {count === 1 ? "Editada 1 vez" : `Editada ${count} vezes`}
+    </button>
+  );
+}
+
 function RowActions({
   movement,
+  now,
   onEdit,
   onDelete,
 }: {
   movement: Movement;
+  now: number;
   onEdit: (m: Movement) => void;
   onDelete: (m: Movement) => void;
 }) {
@@ -106,16 +132,18 @@ function RowActions({
       >
         <IconEditar />
       </GiroButton>
-      <GiroButton
-        variant="ghost"
-        size="icon"
-        className="bg-giro-surface-2 text-giro-accent hover:bg-giro-accent-soft"
-        onClick={() => onDelete(movement)}
-        aria-label={`Excluir movimentação ${prefix}`}
-        title="Excluir movimentação"
-      >
-        <IconExcluir />
-      </GiroButton>
+      {canDeleteMovement(movement, now) && (
+        <GiroButton
+          variant="ghost"
+          size="icon"
+          className="bg-giro-surface-2 text-giro-accent hover:bg-giro-accent-soft"
+          onClick={() => onDelete(movement)}
+          aria-label={`Excluir movimentação ${prefix}`}
+          title="Excluir movimentação"
+        >
+          <IconExcluir />
+        </GiroButton>
+      )}
     </div>
   );
 }
@@ -134,6 +162,7 @@ export function MovementsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const deleteMovement = useMutation(api.vehicleMovements.remove);
+  const [historyTarget, setHistoryTarget] = useState<{ movementId?: Id<"vehicleMovements">; title: string } | null>(null);
   const vehicles = useQuery(api.vehicles.listSimple, {});
 
   const queryArgs: {
@@ -202,7 +231,7 @@ export function MovementsPage() {
       setDeleteTarget(null);
       toast.success("Movimentação excluída.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erro ao excluir movimentação");
+      toast.error(errorMessage(error, "Erro ao excluir movimentação"));
     } finally {
       setDeleting(false);
     }
@@ -210,7 +239,15 @@ export function MovementsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Movimentações" description="Consulte e corrija as saídas e chegadas das viaturas." />
+      <PageHeader
+        title="Movimentações"
+        description="Consulte e corrija as saídas e chegadas das viaturas."
+        actions={
+          <GiroButton variant="secondary" onClick={() => setHistoryTarget({ title: "Histórico de alterações" })}>
+            Histórico de alterações
+          </GiroButton>
+        }
+      />
 
       <section aria-labelledby="resumo-movimentacoes" className="flex flex-col gap-3.5">
         <SectionHeader
@@ -375,10 +412,13 @@ export function MovementsPage() {
                           </span>
                         </td>
                         <td className={cell}>
-                          <StatusChip movement={m} now={now} />
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusChip movement={m} now={now} />
+                            <EditedChip movement={m} onOpen={setHistoryTarget} />
+                          </div>
                         </td>
                         <td className={cell}>
-                          <RowActions movement={m} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                          <RowActions movement={m} now={now} onEdit={handleEdit} onDelete={setDeleteTarget} />
                         </td>
                       </tr>
                     );
@@ -418,8 +458,9 @@ export function MovementsPage() {
                           {distance !== null && ` · ${formatKm(distance, true)}`}
                         </span>
                         <StatusChip movement={m} now={now} />
+                        <EditedChip movement={m} onOpen={setHistoryTarget} />
                       </div>
-                      <RowActions movement={m} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                      <RowActions movement={m} now={now} onEdit={handleEdit} onDelete={setDeleteTarget} />
                     </div>
                   </li>
                 );
@@ -437,15 +478,22 @@ export function MovementsPage() {
 
       <EditMovementModal open={editModalOpen} onOpenChange={setEditModalOpen} movement={selectedMovement} />
 
+      <MovementHistoryDialog
+        open={historyTarget !== null}
+        onOpenChange={(open) => !open && setHistoryTarget(null)}
+        movementId={historyTarget?.movementId}
+        title={historyTarget?.title ?? ""}
+      />
+
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent className={`${giroDialog} sm:max-w-md`}>
           <DialogHeader>
             <DialogTitle className={giroDialogTitle}>Excluir movimentação?</DialogTitle>
             <DialogDescription className={giroDialogDescription}>
               {deleteTarget?.vehicle?.operationalPrefix
-                ? `A saída de ${deleteTarget.vehicle.operationalPrefix} será apagada do histórico. `
+                ? `A saída de ${deleteTarget.vehicle.operationalPrefix} será excluída. `
                 : ""}
-              Esta ação não pode ser desfeita.
+              A exclusão fica registrada no histórico de alterações.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
