@@ -10,6 +10,7 @@
 
 import type * as alerts from "../alerts.js";
 import type * as auth from "../auth.js";
+import type * as collectiveAccounts from "../collectiveAccounts.js";
 import type * as http from "../http.js";
 import type * as maintenanceRecords from "../maintenanceRecords.js";
 import type * as migrations_convertRgToNumber from "../migrations/convertRgToNumber.js";
@@ -34,6 +35,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   alerts: typeof alerts;
   auth: typeof auth;
+  collectiveAccounts: typeof collectiveAccounts;
   http: typeof http;
   maintenanceRecords: typeof maintenanceRecords;
   "migrations/convertRgToNumber": typeof migrations_convertRgToNumber;

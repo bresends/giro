@@ -60,6 +60,17 @@
   line-height: 1.25;
 }
 
+.login-blocked {
+  margin-top: 1.3125rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  background: var(--color-giro-accent-soft);
+  color: var(--color-giro-accent-soft-foreground);
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .login-google {
   width: 100%;
   height: 3.625rem;

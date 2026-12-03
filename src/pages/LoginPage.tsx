@@ -5,8 +5,8 @@ import { GiroButton } from "@/components/giro/giro-button";
 import vehicle from "../../design/assets/viaturas-realistas/abts-fenix-cbmgo.png";
 import "./login.css";
 
-export function LoginPage() {
-  const { signIn } = useAuthActions();
+export function LoginPage({ blockedMessage }: { blockedMessage?: string }) {
+  const { signIn, signOut } = useAuthActions();
   const [authError, setAuthError] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -14,6 +14,7 @@ export function LoginPage() {
     setAuthError(null);
     setIsRedirecting(true);
     try {
+      if (blockedMessage) await signOut();
       await signIn("google");
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Erro ao autenticar");
@@ -32,9 +33,13 @@ export function LoginPage() {
         <div className="login-content">
           <p className="login-kicker">CBMGO  /  FROTA</p>
           <h1 id="login-title">Acesso à frota</h1>
-          <p className="login-instructions">
-            Entre com sua conta Google para acessar o GIRO.
-          </p>
+          {blockedMessage ? (
+            <p className="login-blocked" role="alert">
+              {blockedMessage}
+            </p>
+          ) : (
+            <p className="login-instructions">Entre com sua conta Google para acessar o GIRO.</p>
+          )}
 
           <GiroButton
             className="login-google"
@@ -46,7 +51,7 @@ export function LoginPage() {
             onClick={() => void onGoogleSignIn()}
           >
             <GoogleIcon />
-            {isRedirecting ? "Redirecionando..." : "Entrar com Google"}
+            {isRedirecting ? "Redirecionando..." : blockedMessage ? "Entrar com outro e-mail" : "Entrar com Google"}
           </GiroButton>
           {authError && <p className="login-error" role="alert">{authError}</p>}
         </div>

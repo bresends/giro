@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getIndividualUserId } from "./collectiveAccounts";
 import { Id } from "./_generated/dataModel";
 
 // Query: List all operational functions (enriched with current vehicle details)
@@ -45,7 +45,7 @@ export const saveOperationalFunction = mutation({
     active: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }
@@ -77,7 +77,7 @@ export const assignVehicle = mutation({
     vehicleId: v.optional(v.id("vehicles")),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }
@@ -128,7 +128,7 @@ export const saveTemplate = mutation({
     content: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }
@@ -169,7 +169,7 @@ export const submitChecklist = mutation({
     hasAlterations: v.boolean(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }
@@ -301,7 +301,7 @@ export const updateSeiDetails = mutation({
     adminNotes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }
@@ -491,7 +491,7 @@ export const removeOperationalFunction = mutation({
     id: v.id("operationalFunctions"),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
     if (!userId) {
       throw new Error("Não autorizado. Usuário não autenticado.");
     }

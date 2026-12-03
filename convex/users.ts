@@ -1,5 +1,6 @@
 import { query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { collectiveAccountMessage, isCollectiveEmail } from "./collectiveAccounts";
 
 // Dados do usuário logado para exibição (nome, email e foto do Google)
 export const viewer = query({
@@ -13,6 +14,7 @@ export const viewer = query({
       name: user.name ?? null,
       email: user.email ?? null,
       image: user.image ?? null,
+      blockedReason: isCollectiveEmail(user.email) ? collectiveAccountMessage(user.email!) : null,
     };
   },
 });
