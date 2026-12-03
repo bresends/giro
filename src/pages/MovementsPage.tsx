@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { GiroButton } from "@/components/giro/giro-button";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { IconBusca, IconEditar, IconExcluir, IconFiltrar } from "@/components/giro/icons";
 import { giroDialog, giroDialogDescription, giroDialogTitle } from "@/components/giro/styles";
 import {
@@ -118,9 +119,6 @@ function RowActions({
     </div>
   );
 }
-
-const toolbarField =
-  "h-10 rounded-xl bg-white px-3.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-giro-accent/25";
 
 export function MovementsPage() {
   const now = useNow();
@@ -249,21 +247,19 @@ export function MovementsPage() {
             />
           </label>
 
-          <label className="flex items-center gap-2">
-            <span className="sr-only">Viatura</span>
-            <select
+          <div className="w-full sm:w-56">
+            <ComboboxSelect
+              aria-label="Filtrar por viatura"
               value={vehicleFilter}
-              onChange={(e) => setVehicleFilter(e.target.value)}
-              className={cn(toolbarField, "min-w-0 pr-8")}
-            >
-              <option value="all">Todas as viaturas</option>
-              {vehicles.map((v) => (
-                <option key={v._id} value={v._id}>
-                  {v.operationalPrefix} · {v.plate}
-                </option>
-              ))}
-            </select>
-          </label>
+              onValueChange={setVehicleFilter}
+              options={[
+                { value: "all", label: "Todas as viaturas" },
+                ...vehicles.map((v) => ({ value: v._id, label: `${v.operationalPrefix} · ${v.plate}` })),
+              ]}
+              emptyMessage="Nenhuma viatura encontrada."
+              className="h-10 border-0"
+            />
+          </div>
 
           <label className="flex items-center gap-1.5 rounded-xl bg-white pl-3.5 text-sm text-giro-muted focus-within:ring-[3px] focus-within:ring-giro-accent/25">
             De

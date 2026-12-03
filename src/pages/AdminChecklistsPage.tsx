@@ -3,7 +3,7 @@ import { useState, useEffect, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
 import { DatePicker } from "../components/common/DatePicker";
-import { SimpleSelect } from "../components/common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { ChecklistTemplateEditor } from "../components/checklists/ChecklistTemplateEditor";
 import { Loading } from "../components/common/Loading";
 import {
@@ -27,7 +27,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { EmptyState, Metric, MetricsPanel, PageContainer, PageHeader, SectionHeader, giroPanel } from "@/components/giro/page";
-import { giroCombobox, giroDialog, giroDialogDescription, giroDialogTitle, giroSelect } from "@/components/giro/styles";
+import { giroCombobox, giroDialog, giroDialogDescription, giroDialogTitle } from "@/components/giro/styles";
 import { IconEditar, IconExcluir } from "@/components/giro/icons";
 import { formatTime } from "@/lib/giro";
 import { cn } from "@/lib/utils";
@@ -398,9 +398,8 @@ export function AdminChecklistsPage() {
 
                       <div className="flex flex-col gap-1.5">
                         <Label htmlFor={selectId}>Viatura vinculada</Label>
-                        <SimpleSelect
+                        <ComboboxSelect
                           id={selectId}
-                          className={giroSelect}
                           options={[
                             { value: "", label: "Sem viatura vinculada" },
                             ...(vehicles || []).map((v) => ({
@@ -409,7 +408,7 @@ export function AdminChecklistsPage() {
                             })),
                           ]}
                           value={item.currentVehicle?._id || ""}
-                          onChange={(e) => void handleAssignVehicle(item.operationalFunctionId, e.target.value)}
+                          onValueChange={(value) => void handleAssignVehicle(item.operationalFunctionId, value)}
                         />
                       </div>
 
@@ -458,16 +457,15 @@ export function AdminChecklistsPage() {
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="modelo-papel">Papel no serviço</Label>
-                <SimpleSelect
+                <ComboboxSelect
                   id="modelo-papel"
-                  className={giroSelect}
                   placeholder="Selecione o papel"
                   options={[
                     { value: "motorista", label: "Motorista" },
                     { value: "comandante", label: "Comandante" },
                   ]}
                   value={selectedTemplateRole}
-                  onChange={(e) => setSelectedTemplateRole(e.target.value as "motorista" | "comandante" | "")}
+                  onValueChange={(value) => setSelectedTemplateRole(value as "motorista" | "comandante" | "")}
                 />
               </div>
             </div>
@@ -598,9 +596,8 @@ export function AdminChecklistsPage() {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="seiStatus">Andamento</Label>
-              <SimpleSelect
+              <ComboboxSelect
                 id="seiStatus"
-                className={giroSelect}
                 options={[
                   { value: "pending", label: "Pendente (aguardando registro)" },
                   { value: "in_progress", label: "Em andamento (SGP)" },
@@ -608,8 +605,8 @@ export function AdminChecklistsPage() {
                   { value: "no_action_needed", label: "Sem providências necessárias" },
                 ]}
                 value={seiFormData.seiStatus}
-                onChange={(e) =>
-                  setSeiFormData((prev) => ({ ...prev, seiStatus: e.target.value as typeof prev.seiStatus }))
+                onValueChange={(value) =>
+                  setSeiFormData((prev) => ({ ...prev, seiStatus: value as typeof prev.seiStatus }))
                 }
               />
             </div>

@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { Plus } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { SimpleSelect } from "../components/common/SimpleSelect";
+import { ComboboxSelect } from "@/components/common/ComboboxSelect";
 import { MaintenanceTable } from "../components/maintenance/MaintenanceTable";
 import { Loading } from "../components/common/Loading";
 import { EmptyState, Metric, MetricsPanel, PageContainer, PageHeader, SectionHeader } from "@/components/giro/page";
@@ -77,20 +77,20 @@ export function MaintenancesPage() {
           count={filteredMaintenances.length}
           actions={
             <div className="grid w-full grid-cols-2 gap-2 md:w-[400px]">
-              <SimpleSelect
+              <ComboboxSelect
                 aria-label="Filtrar por status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                onValueChange={(value) => setStatusFilter(value as typeof statusFilter)}
                 className="h-10"
                 options={[
                   { value: "all", label: "Todos os status" },
                   ...MAINTENANCE_STATUS_ORDER.map((s) => ({ value: s, label: MAINTENANCE_STATUS_LABELS[s] })),
                 ]}
               />
-              <SimpleSelect
+              <ComboboxSelect
                 aria-label="Filtrar por tipo"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)}
+                onValueChange={(value) => setTypeFilter(value as typeof typeFilter)}
                 className="h-10"
                 options={[
                   { value: "all", label: "Todos os tipos" },
