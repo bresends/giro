@@ -31,8 +31,7 @@ const noop = () => {};
 const SCREENS = ["guarita", "relatorio", "checklist-1", "checklist-2", "checklist-3"] as const;
 
 /**
- * Telas da guarita e do checklist com os dados de `design/hero.pen`, para validação
- * visual contra o design. Rota somente de desenvolvimento, fora do login.
+ * Telas da guarita e do checklist com dados de exemplo, para validação visual. Rota somente de desenvolvimento, fora do login.
  */
 export function DesignReviewPage() {
   const { screen } = useParams();

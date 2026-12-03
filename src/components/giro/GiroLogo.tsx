@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Símbolo 2C·7 ("G com base"): o G é a rota pela cidade e o ponto é a base,
- * aceso em amarelo Vivo. Geometria copiada de `design/logo.pen`.
+ * aceso em amarelo Vivo.
  */
 export function GiroSymbol({ className, size }: { className?: string; size?: number }) {
   return (
@@ -31,7 +31,7 @@ export function GiroSymbol({ className, size }: { className?: string; size?: num
 
 /**
  * Bloco vermelho com o símbolo, usado como ícone do aplicativo.
- * Medidas inteiras como em `design/hero.pen` (símbolo de 22px e cantos de 8px nos
+ * Medidas inteiras (símbolo de 22px e cantos de 8px nos
  * blocos de 28 e 32px): tamanhos fracionários borram o traço e deslocam o branco.
  */
 export function GiroMark({

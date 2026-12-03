@@ -9,7 +9,7 @@ function shiftMeta(now: number) {
     : "Plantão iniciado às 07:00, encerra amanhã às 07:00";
 }
 
-/** Cabeçalho da guarita (`design/hero.pen` → Content → Page Header). */
+/** Cabeçalho da guarita. */
 export function GuaritaHeader({
   now,
   onAddPersonnel,
