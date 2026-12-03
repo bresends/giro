@@ -1,30 +1,18 @@
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+import { MAINTENANCE_STATUS_LABELS, type MaintenanceStatus } from "./maintenanceLabels";
 
-interface MaintenanceStatusBadgeProps {
-  status: "awaiting_ceman" | "in_progress" | "completed" | "cancelled";
-}
+const STATUS_TONE: Record<MaintenanceStatus, string> = {
+  awaiting_ceman: "bg-giro-neutral text-giro-neutral-foreground",
+  in_progress: "bg-giro-warning text-giro-warning-foreground",
+  completed: "bg-giro-success-soft text-giro-success-soft-foreground",
+  cancelled: "bg-giro-accent-soft text-giro-accent-soft-foreground",
+};
 
-export function MaintenanceStatusBadge({ status }: MaintenanceStatusBadgeProps) {
-  const statusConfig = {
-    awaiting_ceman: {
-      label: "Aguardando CEMAN",
-      variant: "secondary" as const,
-    },
-    in_progress: {
-      label: "Em Andamento",
-      variant: "default" as const,
-    },
-    completed: {
-      label: "Concluída",
-      variant: "outline" as const,
-    },
-    cancelled: {
-      label: "Cancelada",
-      variant: "destructive" as const,
-    },
-  };
-
-  const config = statusConfig[status];
-
-  return <Badge variant={config.variant}>{config.label}</Badge>;
+export function MaintenanceStatusBadge({ status, className }: { status: MaintenanceStatus; className?: string }) {
+  return (
+    <Badge variant="secondary" className={cn(STATUS_TONE[status], className)}>
+      {MAINTENANCE_STATUS_LABELS[status]}
+    </Badge>
+  );
 }

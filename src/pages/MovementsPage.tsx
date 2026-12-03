@@ -1,11 +1,9 @@
-import "./admin.css";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
+import { toast } from "sonner";
+import { X } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -14,488 +12,456 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SimpleSelect } from "../components/common/SimpleSelect";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { GiroButton } from "@/components/giro/giro-button";
+import { IconBusca, IconEditar, IconExcluir, IconFiltrar } from "@/components/giro/icons";
+import { giroDialog, giroDialogDescription, giroDialogTitle } from "@/components/giro/styles";
+import {
+  EmptyState,
+  Metric,
+  MetricsPanel,
+  PageContainer,
+  PageHeader,
+  SectionHeader,
+} from "@/components/giro/page";
 import { Loading } from "../components/common/Loading";
 import { EditMovementModal } from "../components/guarita/EditMovementModal";
-import { transitState, useNow } from "@/lib/giro";
-import { getVehicleTypeColor } from "@/lib/utils";
+import { driverName, type Movement as GuaritaMovement } from "../components/guarita/types";
 import {
-  ArrowLeftRight,
-  AlertCircle,
-  Pencil,
-  Trash2,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  X,
-} from "lucide-react";
+  destinationTypeLabel,
+  formatKm,
+  formatRg,
+  formatTime,
+  transitState,
+  useNow,
+  type TransitState,
+} from "@/lib/giro";
+import { cn } from "@/lib/utils";
 
-interface Movement {
-  _id: Id<"vehicleMovements">;
-  vehicleId: Id<"vehicles">;
-  personnelId: Id<"personnel">;
-  destination: string;
-  destinationType?: string;
-  departureKm: number;
-  departureTime: number;
-  arrivalKm?: number;
-  arrivalTime?: number;
-  status: string;
-  notes?: string;
-  registeredByDepartureName?: string | null;
-  vehicle: {
-    _id: Id<"vehicles">;
-    operationalPrefix: string;
-    plate: string;
-    type?: string;
-  } | null;
-  personnel: {
-    _id: Id<"personnel">;
-    rank: string;
-    rg: number;
-    name: string;
-  } | null;
+type Movement = GuaritaMovement & { registeredByDepartureName?: string | null };
+type StatusFilter = "all" | "em_transito" | "concluido";
+
+const STATUS_LABELS: Record<StatusFilter, string> = {
+  all: "Todos",
+  em_transito: "Em trânsito",
+  concluido: "Concluídas",
+};
+
+const TRANSIT_CHIP: Record<TransitState, { style: string; label: string }> = {
+  normal: { style: "bg-giro-neutral text-giro-neutral-foreground", label: "Em trânsito" },
+  warning: { style: "bg-giro-warning text-giro-warning-foreground", label: "Fora há mais de 2 h" },
+  critical: { style: "bg-giro-accent text-white", label: "Fora há 24 h ou mais" },
+};
+
+function StatusChip({ movement, now }: { movement: Movement; now: number }) {
+  const chip =
+    movement.status === "em_transito"
+      ? TRANSIT_CHIP[transitState(now - movement.departureTime)]
+      : { style: "bg-giro-success-soft text-giro-success-soft-foreground", label: "Concluída" };
+  return (
+    <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap", chip.style)}>
+      {chip.label}
+    </span>
+  );
 }
 
-const transitBadge = {
-  normal: { style: "bg-giro-neutral text-giro-neutral-foreground", label: "Em trânsito" },
-  warning: { style: "bg-giro-warning text-giro-warning-foreground", label: "Em trânsito há mais de 2 h" },
-  critical: { style: "bg-giro-accent text-white", label: "Em trânsito há 24 h ou mais" },
-};
+/** Chegada sem deslocamento ou acima de 1.000 km costuma ser erro de digitação. */
+function isAnomalousKm(movement: Movement) {
+  if (movement.status !== "concluido" || !movement.arrivalKm) return false;
+  const distance = movement.arrivalKm - movement.departureKm;
+  return distance === 0 || distance > 1000;
+}
+
+function formatShortDate(ms: number) {
+  return new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+
+function RowActions({
+  movement,
+  onEdit,
+  onDelete,
+}: {
+  movement: Movement;
+  onEdit: (m: Movement) => void;
+  onDelete: (m: Movement) => void;
+}) {
+  const prefix = movement.vehicle?.operationalPrefix ?? "";
+  return (
+    <div className="flex justify-end gap-1">
+      <GiroButton
+        variant="ghost"
+        size="icon"
+        className="bg-giro-surface-2 hover:bg-giro-default"
+        onClick={() => onEdit(movement)}
+        aria-label={`Editar movimentação ${prefix}`}
+        title="Editar movimentação"
+      >
+        <IconEditar />
+      </GiroButton>
+      <GiroButton
+        variant="ghost"
+        size="icon"
+        className="bg-giro-surface-2 text-giro-accent hover:bg-giro-accent-soft"
+        onClick={() => onDelete(movement)}
+        aria-label={`Excluir movimentação ${prefix}`}
+        title="Excluir movimentação"
+      >
+        <IconExcluir />
+      </GiroButton>
+    </div>
+  );
+}
+
+const toolbarField =
+  "h-10 rounded-xl bg-white px-3.5 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-giro-accent/25";
 
 export function MovementsPage() {
   const now = useNow();
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [vehicleFilter, setVehicleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "em_transito" | "concluido"
-  >("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [search, setSearch] = useState("");
 
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [selectedMovement, setSelectedMovement] = useState<Movement | null>(
-    null,
-  );
-  const [deleteConfirm, setDeleteConfirm] = useState<{
-    open: boolean;
-    movementId: Id<"vehicleMovements"> | null;
-  }>({ open: false, movementId: null });
+  const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Movement | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const deleteMovement = useMutation(api.vehicleMovements.remove);
   const vehicles = useQuery(api.vehicles.listSimple, {});
 
-  // Build query args
   const queryArgs: {
     startDate?: number;
     endDate?: number;
     vehicleId?: Id<"vehicles">;
     status?: "em_transito" | "concluido";
   } = {};
+  if (startDate) queryArgs.startDate = new Date(startDate + "T00:00:00").getTime();
+  if (endDate) queryArgs.endDate = new Date(endDate + "T23:59:59.999").getTime();
+  if (vehicleFilter !== "all") queryArgs.vehicleId = vehicleFilter as Id<"vehicles">;
+  if (statusFilter !== "all") queryArgs.status = statusFilter;
 
-  if (startDate) {
-    queryArgs.startDate = new Date(startDate + "T00:00:00").getTime();
-  }
-  if (endDate) {
-    // End of the selected day
-    queryArgs.endDate = new Date(endDate + "T23:59:59.999").getTime();
-  }
-  if (vehicleFilter !== "all") {
-    queryArgs.vehicleId = vehicleFilter as Id<"vehicles">;
-  }
-  if (statusFilter !== "all") {
-    queryArgs.status = statusFilter;
-  }
+  const movements = useQuery(api.vehicleMovements.listFiltered, queryArgs) as Movement[] | undefined;
 
-  const movements = useQuery(api.vehicleMovements.listFiltered, queryArgs);
+  const shown = useMemo(() => {
+    if (!movements) return [];
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return movements;
+    return movements.filter((m) =>
+      [
+        m.vehicle?.operationalPrefix,
+        m.vehicle?.plate,
+        m.personnel?.rank,
+        m.personnel?.name,
+        m.personnel?.rg?.toString(),
+        m.destination,
+        m.registeredByDepartureName,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("pt-BR")
+        .includes(term),
+    );
+  }, [movements, search]);
 
   if (movements === undefined || vehicles === undefined) {
-    return <Loading text="Carregando movimentacoes..." />;
+    return <Loading text="Carregando movimentações..." />;
   }
 
-  const hasFilters =
-    startDate || endDate || vehicleFilter !== "all" || statusFilter !== "all";
+  const hasServerFilters = Boolean(startDate || endDate || vehicleFilter !== "all" || statusFilter !== "all");
+  const hasFilters = hasServerFilters || search.trim() !== "";
 
-  // Stats
-  const totalCount = movements.length;
-  const inTransitCount = movements.filter(
-    (m) => m.status === "em_transito",
-  ).length;
-  const completedCount = movements.filter(
-    (m) => m.status === "concluido",
-  ).length;
-  const anomalyCount = movements.filter((m) => {
-    if (m.status !== "concluido" || !m.arrivalKm) return false;
-    const distance = m.arrivalKm - m.departureKm;
-    return distance === 0 || distance > 1000;
-  }).length;
-
-  // Vehicle options for filter
-  const vehicleOptions = [
-    { value: "all", label: "Todas" },
-    ...vehicles.map((v) => ({
-      value: v._id,
-      label: `${v.operationalPrefix} - ${v.plate}`,
-    })),
-  ];
-
-  const statusOptions = [
-    { value: "all", label: "Todos" },
-    { value: "em_transito", label: "Em trânsito" },
-    { value: "concluido", label: "Concluído" },
-  ];
-
-  function handleEditClick(movement: Movement) {
-    setSelectedMovement(movement);
-    setEditModalOpen(true);
-  }
-
-  function handleDeleteClick(movementId: Id<"vehicleMovements">) {
-    setDeleteConfirm({ open: true, movementId });
-  }
-
-  async function handleConfirmDelete() {
-    if (deleteConfirm.movementId) {
-      await deleteMovement({ id: deleteConfirm.movementId });
-    }
-    setDeleteConfirm({ open: false, movementId: null });
-  }
+  const inTransitCount = movements.filter((m) => m.status === "em_transito").length;
+  const completedCount = movements.filter((m) => m.status === "concluido").length;
+  const anomalyCount = movements.filter(isAnomalousKm).length;
 
   function clearFilters() {
     setStartDate("");
     setEndDate("");
     setVehicleFilter("all");
     setStatusFilter("all");
+    setSearch("");
   }
 
-  function isAnomalousKm(movement: Movement): boolean {
-    if (movement.status !== "concluido" || !movement.arrivalKm) return false;
-    const distance = movement.arrivalKm - movement.departureKm;
-    return distance === 0 || distance > 1000;
+  function handleEdit(movement: Movement) {
+    setSelectedMovement(movement);
+    setEditModalOpen(true);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await deleteMovement({ id: deleteTarget._id });
+      setDeleteTarget(null);
+      toast.success("Movimentação excluída.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Erro ao excluir movimentação");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
-    <div className="admin-page space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-giro-heading leading-tight font-bold tracking-tight">Movimentações</h1>
-        <p className="text-muted-foreground mt-1">
-          Gerencie e corrija movimentacoes de viaturas
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader title="Movimentações" description="Consulte e corrija as saídas e chegadas das viaturas." />
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total</p>
-                <p className="font-display text-3xl leading-none tabular-nums">{totalCount}</p>
-              </div>
-              <ArrowLeftRight className="w-8 h-8 text-muted-foreground" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-l border-l-orange-500">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Em trânsito</p>
-                <p className="font-display text-3xl leading-none tabular-nums text-orange-600">
-                  {inTransitCount}
-                </p>
-              </div>
-              <Clock className="w-8 h-8 text-orange-500" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-l border-l-green-500">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Concluídos</p>
-                <p className="font-display text-3xl leading-none tabular-nums text-green-600">
-                  {completedCount}
-                </p>
-              </div>
-              <CheckCircle className="w-8 h-8 text-green-500" />
-            </div>
-          </CardContent>
-        </Card>
-        {anomalyCount > 0 && (
-          <Card className="border-l border-l-red-500">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">KM Suspeito</p>
-                  <p className="font-display text-3xl leading-none tabular-nums text-red-600">
-                    {anomalyCount}
-                  </p>
-                </div>
-                <AlertTriangle className="w-8 h-8 text-red-500" />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <section aria-labelledby="resumo-movimentacoes" className="flex flex-col gap-3.5">
+        <SectionHeader
+          id="resumo-movimentacoes"
+          title="Resumo"
+          description={hasServerFilters ? "Considerando os filtros aplicados." : "Considerando as movimentações mais recentes."}
+        />
+        <MetricsPanel className="xl:grid-cols-4">
+          <Metric label="Movimentações" value={movements.length} sub={hasServerFilters ? "No filtro atual" : "Mais recentes"} />
+          <Metric label="Em trânsito" value={inTransitCount} sub="Ainda fora do quartel" tone={inTransitCount > 0 ? "warning" : undefined} />
+          <Metric label="Concluídas" value={completedCount} sub="Com chegada registrada" />
+          <Metric
+            label="KM suspeito"
+            value={anomalyCount}
+            sub={anomalyCount > 0 ? "Sem deslocamento ou acima de 1.000 km" : "Nenhuma inconsistência"}
+            tone={anomalyCount > 0 ? "accent" : undefined}
+          />
+        </MetricsPanel>
+      </section>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Filtros</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-            <div className="space-y-1.5">
-              <Label>Data Inicio</Label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Data Fim</Label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Viatura</Label>
-              <SimpleSelect
-                value={vehicleFilter}
-                onChange={(e) => setVehicleFilter(e.target.value)}
-                options={vehicleOptions}
-                placeholder="Todas"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Status</Label>
-              <SimpleSelect
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(
-                    e.target.value as "all" | "em_transito" | "concluido"
-                  )
-                }
-                options={statusOptions}
-                placeholder="Todos"
-              />
-            </div>
-            {hasFilters && (
-              <Button variant="outline" onClick={clearFilters}>
-                <X className="w-4 h-4 mr-2" />
-                Limpar
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="lista-movimentacoes" className="flex flex-col gap-3.5">
+        <SectionHeader id="lista-movimentacoes" title="Movimentações" count={shown.length} />
 
-      {/* Movements Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Movimentações{" "}
-            {hasFilters ? `(${movements.length} resultados)` : "(ultimas 100)"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {movements.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <AlertCircle className="w-12 h-12 mx-auto mb-2" />
-              <p>Nenhuma movimentacao encontrada</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Viatura</TableHead>
-                    <TableHead>Motorista</TableHead>
-                    <TableHead>Destino</TableHead>
-                    <TableHead className="text-right">KM Saida</TableHead>
-                    <TableHead className="text-right">KM Chegada</TableHead>
-                    <TableHead className="text-right">Distancia</TableHead>
-                    <TableHead>Registrado por</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Acoes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {movements.map((movement) => {
-                    const distance = movement.arrivalKm
-                      ? movement.arrivalKm - movement.departureKm
-                      : null;
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex h-10 min-w-0 flex-1 basis-full items-center gap-2 rounded-xl bg-white px-3.5 focus-within:ring-[3px] focus-within:ring-giro-accent/25 sm:basis-auto lg:w-[300px] lg:flex-none">
+            <IconBusca className="size-4 shrink-0 text-giro-muted" />
+            <span className="sr-only">Buscar movimentações</span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar viatura, motorista ou destino"
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-giro-muted"
+            />
+          </label>
 
-                    const departureDate = new Date(movement.departureTime);
-                    const dateStr = departureDate.toLocaleDateString("pt-BR", {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "2-digit",
-                    });
-                    const timeStr = departureDate.toLocaleTimeString("pt-BR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    });
+          <label className="flex items-center gap-2">
+            <span className="sr-only">Viatura</span>
+            <select
+              value={vehicleFilter}
+              onChange={(e) => setVehicleFilter(e.target.value)}
+              className={cn(toolbarField, "min-w-0 pr-8")}
+            >
+              <option value="all">Todas as viaturas</option>
+              {vehicles.map((v) => (
+                <option key={v._id} value={v._id}>
+                  {v.operationalPrefix} · {v.plate}
+                </option>
+              ))}
+            </select>
+          </label>
 
-                    const anomalous = isAnomalousKm(movement);
-                    const transit = transitBadge[transitState(now - movement.departureTime)];
+          <label className="flex items-center gap-1.5 rounded-xl bg-white pl-3.5 text-sm text-giro-muted focus-within:ring-[3px] focus-within:ring-giro-accent/25">
+            De
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-10 bg-transparent pr-3 text-giro-fg outline-none"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 rounded-xl bg-white pl-3.5 text-sm text-giro-muted focus-within:ring-[3px] focus-within:ring-giro-accent/25">
+            Até
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-10 bg-transparent pr-3 text-giro-fg outline-none"
+            />
+          </label>
 
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <GiroButton
+                variant={statusFilter === "all" ? "secondary" : "primary"}
+                className="px-3.5"
+                aria-label="Filtrar por situação"
+              >
+                <IconFiltrar />
+                {statusFilter === "all" ? "Situação" : STATUS_LABELS[statusFilter]}
+              </GiroButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuLabel>Situação</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+                {(Object.keys(STATUS_LABELS) as StatusFilter[]).map((value) => (
+                  <DropdownMenuRadioItem key={value} value={value}>
+                    {STATUS_LABELS[value]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {hasFilters && (
+            <GiroButton variant="ghost" className="px-3.5" onClick={clearFilters}>
+              <X />
+              Limpar
+            </GiroButton>
+          )}
+        </div>
+
+        {shown.length === 0 ? (
+          <EmptyState
+            title={hasFilters ? "Nenhuma movimentação encontrada" : "Nenhuma movimentação registrada"}
+            description={hasFilters ? "Ajuste a busca ou os filtros." : "As saídas registradas na guarita aparecem aqui."}
+          />
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto rounded-[20px] bg-giro-surface-2 p-1 lg:block">
+              <table className="w-full min-w-[1100px] border-separate border-spacing-0 text-sm [&_tbody_tr:first-child_td:first-child]:rounded-tl-2xl [&_tbody_tr:first-child_td:last-child]:rounded-tr-2xl [&_tbody_tr:last-child_td]:border-b-0 [&_tbody_tr:last-child_td:first-child]:rounded-bl-2xl [&_tbody_tr:last-child_td:last-child]:rounded-br-2xl">
+                <caption className="sr-only">Movimentações das viaturas</caption>
+                <thead>
+                  <tr className="h-9 text-left text-xs font-medium text-giro-muted">
+                    <th scope="col" className="px-4 font-medium">Saída</th>
+                    <th scope="col" className="px-4 font-medium">Viatura</th>
+                    <th scope="col" className="px-4 font-medium">Motorista</th>
+                    <th scope="col" className="px-4 font-medium">Destino</th>
+                    <th scope="col" className="px-4 text-right font-medium">KM saída</th>
+                    <th scope="col" className="px-4 text-right font-medium">KM chegada</th>
+                    <th scope="col" className="px-4 text-right font-medium">Distância</th>
+                    <th scope="col" className="px-4 font-medium">Registrado por</th>
+                    <th scope="col" className="px-4 font-medium">Situação</th>
+                    <th scope="col" className="px-4"><span className="sr-only">Ações</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((m) => {
+                    const distance = m.arrivalKm ? m.arrivalKm - m.departureKm : null;
+                    const anomalous = isAnomalousKm(m);
+                    const cell = cn(
+                      "border-b border-giro-separator px-4 py-3 align-middle",
+                      anomalous ? "bg-giro-accent-soft" : "bg-white",
+                    );
+                    const kmTone = anomalous && "font-semibold text-giro-accent-soft-foreground";
                     return (
-                      <TableRow
-                        key={movement._id}
-                        className={
-                          anomalous
-                            ? "bg-red-50 dark:bg-red-950/20"
-                            : ""
-                        }
-                      >
-                        <TableCell className="font-medium whitespace-nowrap">
-                          {dateStr} {timeStr}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={getVehicleTypeColor(
-                              movement.vehicle?.type,
-                            )}
-                          >
-                            {movement.vehicle?.operationalPrefix}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {movement.personnel?.rank}{" "}
-                          {movement.personnel?.name}
-                        </TableCell>
-                        <TableCell>{movement.destination}</TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${anomalous ? "text-red-600 font-bold" : ""}`}
-                        >
-                          {new Intl.NumberFormat("pt-BR").format(
-                            movement.departureKm,
-                          )}
-                        </TableCell>
-                        <TableCell
-                          className={`text-right font-mono ${anomalous ? "text-red-600 font-bold" : ""}`}
-                        >
-                          {movement.arrivalKm ? (
-                            new Intl.NumberFormat("pt-BR").format(
-                              movement.arrivalKm,
-                            )
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {distance !== null ? (
-                            <span
-                              className={
-                                anomalous
-                                  ? "text-red-600 font-bold"
-                                  : "text-green-700 dark:text-green-400"
-                              }
-                            >
-                              {new Intl.NumberFormat("pt-BR").format(distance)}{" "}
-                              km
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-sm">
-                          {movement.registeredByDepartureName ?? (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {movement.status === "em_transito" ? (
-                            <Badge variant="outline" className={transit.style}>
-                              {transit.label}
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-green-600 border-green-300">
-                              Concluído
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex gap-1 justify-end">
-                            <button
-                              type="button"
-                              className="inline-flex items-center justify-center h-8 rounded-md px-2.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                              onClick={() => handleEditClick(movement)}
-                              title="Editar movimentacao"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              className="inline-flex items-center justify-center h-8 rounded-md px-2.5 text-sm hover:bg-accent hover:text-accent-foreground"
-                              onClick={() => handleDeleteClick(movement._id)}
-                              title="Deletar movimentacao"
-                            >
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                      <tr key={m._id}>
+                        <td className={cell}>
+                          <span className="block font-medium tabular-nums">{formatTime(m.departureTime)}</span>
+                          <span className="block text-xs text-giro-muted tabular-nums">{formatShortDate(m.departureTime)}</span>
+                        </td>
+                        <td className={cell}>
+                          <span className="block font-semibold">{m.vehicle?.operationalPrefix ?? "—"}</span>
+                          <span className="block text-xs text-giro-muted">{m.vehicle?.plate}</span>
+                        </td>
+                        <td className={cn(cell, "max-w-56")}>
+                          <span className="block truncate font-medium">{driverName(m)}</span>
+                          <span className="block text-xs text-giro-muted tabular-nums">{formatRg(m.personnel?.rg)}</span>
+                        </td>
+                        <td className={cn(cell, "max-w-64")}>
+                          <span className="block truncate" title={m.destination}>{m.destination}</span>
+                          <span className="block text-xs text-giro-muted">{destinationTypeLabel(m.destinationType)}</span>
+                        </td>
+                        <td className={cn(cell, "text-right tabular-nums", kmTone)}>{formatKm(m.departureKm)}</td>
+                        <td className={cn(cell, "text-right tabular-nums", m.arrivalKm ? kmTone : "text-giro-muted")}>
+                          {m.arrivalKm ? formatKm(m.arrivalKm) : "—"}
+                        </td>
+                        <td className={cn(cell, "text-right tabular-nums", distance === null ? "text-giro-muted" : anomalous ? kmTone : "font-medium")}>
+                          {distance === null ? "—" : formatKm(distance, true)}
+                        </td>
+                        <td className={cn(cell, "max-w-48")}>
+                          <span className={cn("block truncate", !m.registeredByDepartureName && "text-giro-muted")}>
+                            {m.registeredByDepartureName ?? "—"}
+                          </span>
+                        </td>
+                        <td className={cell}>
+                          <StatusChip movement={m} now={now} />
+                        </td>
+                        <td className={cell}>
+                          <RowActions movement={m} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                        </td>
+                      </tr>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             </div>
-          )}
-        </CardContent>
-      </Card>
 
-      {/* Edit Modal */}
-      <EditMovementModal
-        open={editModalOpen}
-        onOpenChange={setEditModalOpen}
-        movement={selectedMovement}
-      />
+            <ul className="flex flex-col gap-2 lg:hidden">
+              {shown.map((m) => {
+                const distance = m.arrivalKm ? m.arrivalKm - m.departureKm : null;
+                const anomalous = isAnomalousKm(m);
+                return (
+                  <li key={m._id} className={cn("flex flex-col gap-3 rounded-2xl p-4", anomalous ? "bg-giro-accent-soft" : "bg-white")}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-[15px] font-semibold">{m.vehicle?.operationalPrefix ?? "—"}</span>
+                        <span className="truncate text-[13px]">{driverName(m)}</span>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                        <span className="text-sm font-medium tabular-nums">{formatTime(m.departureTime)}</span>
+                        <span className="text-xs text-giro-muted tabular-nums">{formatShortDate(m.departureTime)}</span>
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{m.destination}</p>
+                      <p className="text-xs text-giro-muted">
+                        {[destinationTypeLabel(m.destinationType), m.registeredByDepartureName && `Registrado por ${m.registeredByDepartureName}`]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-t border-giro-separator pt-3">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-giro-muted tabular-nums">
+                        <span className={cn(anomalous && "font-semibold text-giro-accent-soft-foreground")}>
+                          KM {formatKm(m.departureKm)} → {m.arrivalKm ? formatKm(m.arrivalKm) : "—"}
+                          {distance !== null && ` · ${formatKm(distance, true)}`}
+                        </span>
+                        <StatusChip movement={m} now={now} />
+                      </div>
+                      <RowActions movement={m} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={deleteConfirm.open}
-        onOpenChange={(open) => setDeleteConfirm({ open, movementId: null })}
-      >
-        <DialogContent className="light text-foreground">
+        <p className="px-1 text-[13px] text-giro-muted" aria-live="polite">
+          {hasServerFilters
+            ? `${movements.length} ${movements.length === 1 ? "movimentação encontrada" : "movimentações encontradas"}`
+            : "Mostrando as movimentações mais recentes. Use os filtros para consultar períodos anteriores."}
+        </p>
+      </section>
+
+      <EditMovementModal open={editModalOpen} onOpenChange={setEditModalOpen} movement={selectedMovement} />
+
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className={`${giroDialog} sm:max-w-md`}>
           <DialogHeader>
-            <DialogTitle>Confirmar Exclusao</DialogTitle>
-            <DialogDescription>
-              Tem certeza que deseja deletar esta movimentacao? Esta acao nao
-              pode ser desfeita.
+            <DialogTitle className={giroDialogTitle}>Excluir movimentação?</DialogTitle>
+            <DialogDescription className={giroDialogDescription}>
+              {deleteTarget?.vehicle?.operationalPrefix
+                ? `A saída de ${deleteTarget.vehicle.operationalPrefix} será apagada do histórico. `
+                : ""}
+              Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                setDeleteConfirm({ open: false, movementId: null })
-              }
-            >
+            <GiroButton variant="secondary" onClick={() => setDeleteTarget(null)}>
               Cancelar
-            </Button>
-            <Button variant="destructive" onClick={handleConfirmDelete}>
-              Deletar
-            </Button>
+            </GiroButton>
+            <GiroButton variant="danger" onClick={() => void handleConfirmDelete()} disabled={deleting}>
+              {deleting ? "Excluindo..." : "Excluir"}
+            </GiroButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageContainer>
   );
 }

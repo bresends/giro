@@ -19,7 +19,7 @@ export function VehicleServiceBadge({ serviceType }: VehicleServiceBadgeProps) {
   const { label, className } = config[serviceType];
 
   return (
-    <Badge variant="outline" className={className}>
+    <Badge variant="secondary" className={className}>
       {label}
     </Badge>
   );

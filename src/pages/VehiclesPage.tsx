@@ -1,22 +1,52 @@
-import "./admin.css";
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { SimpleSelect } from "../components/common/SimpleSelect";
 import { VehicleList } from "../components/vehicles/VehicleList";
 import { Loading } from "../components/common/Loading";
-import { Plus, Truck, CheckCircle, Wrench, Briefcase } from "lucide-react";
+import { Metric, MetricsPanel, PageContainer, PageHeader, SectionHeader } from "@/components/giro/page";
+
+type MaintenanceFilter = "all" | "active" | "maintenance";
+type ServiceFilter = "all" | "operational" | "backup";
+
+function FilterGroup<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1 rounded-full bg-white p-1">
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <Button
+            key={option.value}
+            type="button"
+            size="sm"
+            variant={active ? "secondary" : "ghost"}
+            aria-pressed={active}
+            className={active ? "font-semibold" : "text-giro-muted"}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function VehiclesPage() {
-  const navigate = useNavigate();
-  const [maintenanceFilter, setMaintenanceFilter] = useState<
-    "all" | "active" | "maintenance"
-  >("all");
-  const [serviceFilter, setServiceFilter] = useState<
-    "all" | "operational" | "backup"
-  >("all");
+  const [maintenanceFilter, setMaintenanceFilter] = useState<MaintenanceFilter>("all");
+  const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
 
   const vehicles = useQuery(
     api.vehicles.list,
@@ -37,140 +67,79 @@ export function VehiclesPage() {
     return <Loading text="Carregando viaturas..." />;
   }
 
+  const hasFilters = maintenanceFilter !== "all" || serviceFilter !== "all";
+
   return (
-    <div className="admin-page space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-giro-heading leading-tight font-bold tracking-tight">
-            Viaturas
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Gerencie todas as viaturas da frota
-          </p>
-        </div>
-        <Button onClick={() => navigate("/vehicles/new")}>
-          <Plus className="w-4 h-4 mr-2" />
-          Nova Viatura
-        </Button>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Viaturas"
+        description="Cadastro e situação de todas as viaturas da frota."
+        actions={
+          <Button size="lg" asChild>
+            <Link to="/vehicles/new">
+              <Plus />
+              Nova viatura
+            </Link>
+          </Button>
+        }
+      />
 
-      {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-card rounded-2xl border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Total</p>
-              <p className="font-display text-3xl leading-none tabular-nums">
-                {stats.total}
-              </p>
-            </div>
-            <Truck className="w-8 h-8 text-muted-foreground" />
-          </div>
-        </div>
+      <MetricsPanel className="xl:grid-cols-4">
+        <Metric label="Total" value={stats.total} sub="Viaturas cadastradas" />
+        <Metric label="Ativas" value={stats.active} sub={`${stats.activePercentage}% da frota`} tone="success" />
+        <Metric
+          label="Em manutenção"
+          value={stats.inMaintenance}
+          sub={`${stats.inMaintenancePercentage}% da frota`}
+          tone={stats.inMaintenance > 0 ? "warning" : undefined}
+        />
+        <Metric label="Operacionais" value={stats.operational} sub={`${stats.backup} em backup`} />
+      </MetricsPanel>
 
-        <div className="bg-card rounded-2xl border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Ativas</p>
-              <p className="font-display text-3xl leading-none tabular-nums text-green-600 dark:text-green-500">
-                {stats.active}
-              </p>
-              <p className="text-xs text-muted-foreground">{stats.activePercentage}%</p>
-            </div>
-            <CheckCircle className="w-8 h-8 text-green-500" />
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Manutenção</p>
-              <p className="font-display text-3xl leading-none tabular-nums text-orange-600 dark:text-orange-500">
-                {stats.inMaintenance}
-              </p>
-              <p className="text-xs text-muted-foreground">{stats.inMaintenancePercentage}%</p>
-            </div>
-            <Wrench className="w-8 h-8 text-orange-500" />
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl border p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Operacionais</p>
-              <p className="font-display text-3xl leading-none tabular-nums">
-                {stats.operational}
-              </p>
-              <p className="text-xs text-muted-foreground">{stats.backup} backup</p>
-            </div>
-            <Briefcase className="w-8 h-8 text-muted-foreground" />
-          </div>
-        </div>
-      </div>
-
-      {/* Filtros */}
-      <div className="bg-card rounded-2xl border p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium">
-              Status:
-            </span>
-            <div className="flex-1">
-              <SimpleSelect
+      <section aria-labelledby="lista-viaturas-titulo" className="flex flex-col gap-3.5">
+        <SectionHeader
+          id="lista-viaturas-titulo"
+          title={hasFilters ? "Viaturas filtradas" : "Todas as viaturas"}
+          count={vehicles.length}
+          actions={
+            <>
+              <FilterGroup
+                label="Status"
                 value={maintenanceFilter}
-                onChange={(e) =>
-                  setMaintenanceFilter(
-                    e.target.value as typeof maintenanceFilter
-                  )
-                }
+                onChange={setMaintenanceFilter}
                 options={[
                   { value: "all", label: "Todas" },
                   { value: "active", label: "Ativas" },
-                  { value: "maintenance", label: "Em Manutenção" },
+                  { value: "maintenance", label: "Em manutenção" },
                 ]}
               />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium">
-              Serviço:
-            </span>
-            <div className="flex-1">
-              <SimpleSelect
+              <FilterGroup
+                label="Serviço"
                 value={serviceFilter}
-                onChange={(e) =>
-                  setServiceFilter(
-                    e.target.value as typeof serviceFilter
-                  )
-                }
+                onChange={setServiceFilter}
                 options={[
-                  { value: "all", label: "Todos" },
+                  { value: "all", label: "Todos os usos" },
                   { value: "operational", label: "Operacional" },
                   { value: "backup", label: "Backup" },
                 ]}
               />
-            </div>
-          </div>
-        </div>
-        {(maintenanceFilter !== "all" || serviceFilter !== "all") && (
-          <div className="mt-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setMaintenanceFilter("all");
-                setServiceFilter("all");
-              }}
-            >
-              Limpar filtros
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Lista de Viaturas */}
-      <VehicleList vehicles={vehicles as any} />
-    </div>
+              {hasFilters && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => {
+                    setMaintenanceFilter("all");
+                    setServiceFilter("all");
+                  }}
+                >
+                  Limpar filtros
+                </Button>
+              )}
+            </>
+          }
+        />
+        <VehicleList vehicles={vehicles as any} />
+      </section>
+    </PageContainer>
   );
 }

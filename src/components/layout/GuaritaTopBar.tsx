@@ -1,7 +1,6 @@
 import { Bell, ChevronDown, FileText } from "lucide-react";
 import { Shield } from "@gravity-ui/icons";
 import { IconChecklist, IconSair } from "@/components/giro/icons";
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { GiroBrand } from "@/components/giro/GiroLogo";
 import {
@@ -13,8 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Movement } from "@/components/guarita/types";
-import { formatDuration, transitNote, initials, transitState } from "@/lib/giro";
-import { cn } from "@/lib/utils";
+import { formatDuration, transitNote, transitState } from "@/lib/giro";
+import { UserAvatar } from "@/components/giro/UserAvatar";
+import { LayoutDashboard } from "lucide-react";
 
 export interface GuaritaTopBarProps {
   current: "guarita" | "checklist";
@@ -25,28 +25,6 @@ export interface GuaritaTopBarProps {
   movements?: Movement[];
   now: number;
   onSignOut: () => void;
-}
-
-/** Avatar de 32px: foto do Google ou iniciais no estilo do design. */
-function Avatar({ label, image, className }: { label: string | null; image?: string | null; className: string }) {
-  const [failed, setFailed] = useState(false);
-  if (image && !failed) {
-    return (
-      <img
-        src={image}
-        alt=""
-        aria-hidden="true"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="size-8 shrink-0 rounded-full object-cover"
-      />
-    );
-  }
-  return (
-    <span aria-hidden="true" className={cn("inline-flex size-8 shrink-0 items-center justify-center rounded-full text-xs", className)}>
-      {initials(label)}
-    </span>
-  );
 }
 
 /**
@@ -74,7 +52,7 @@ export function GuaritaTopBar({ current, userLabel, userImage, movements, now, d
             <span className="hidden lg:block"><GiroBrand /></span>
           </Link>
           <span aria-hidden="true" className="hidden h-5 w-px bg-giro-separator lg:block" />
-          <span className="truncate text-sm text-giro-muted">{section}{!isChecklist && <span className="hidden lg:inline"> · 1º Batalhão Bombeiro Militar</span>}</span>
+          <span className="truncate text-sm text-giro-muted">{section}{!isChecklist && <span className="hidden lg:inline"> · 8º Batalhão Bombeiro Militar</span>}</span>
         </div>
         <nav aria-label="Principal" className="flex items-center gap-4">
           {movements !== undefined && <DropdownMenu>
@@ -95,7 +73,7 @@ export function GuaritaTopBar({ current, userLabel, userImage, movements, now, d
           </DropdownMenu>}
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Menu do usuário" className="flex items-center gap-2.5 rounded-full text-left focus-visible:outline-2 focus-visible:outline-giro-accent">
-              <Avatar label={userLabel} image={userImage} className="bg-giro-default font-bold text-giro-fg" />
+              <UserAvatar label={userLabel} image={userImage} />
               <span className="hidden max-w-48 flex-col lg:flex">
                 <span className="truncate text-[13px] font-semibold">{userLabel}</span>
                 <span className="text-xs text-giro-muted">{role}</span>
@@ -106,6 +84,7 @@ export function GuaritaTopBar({ current, userLabel, userImage, movements, now, d
               {userLabel && <DropdownMenuLabel>{userLabel}</DropdownMenuLabel>}
               <DropdownMenuItem asChild><Link to={other.to}>{other.icon}{other.label}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to={report}><FileText />Relatório do plantão</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/admin"><LayoutDashboard />Administração</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onSignOut}><IconSair className="size-[18px]" />Sair</DropdownMenuItem>
             </DropdownMenuContent>

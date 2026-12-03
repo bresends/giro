@@ -5,35 +5,28 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "rounded-lg inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-condensed text-xs font-bold uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-giro text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-giro-accent/35 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-giro-accent/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/40",
-        outline:
-          "border border-primary bg-card text-primary hover:bg-accent active:bg-accent/80",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/90 active:bg-secondary/80",
-        ghost:
-          "text-primary hover:bg-accent hover:text-accent-foreground active:bg-accent/80",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-giro-accent font-semibold text-white hover:bg-giro-accent-hover",
+        destructive: "bg-giro-accent font-semibold text-white hover:bg-giro-accent-hover",
+        outline: "border border-giro-separator bg-white text-giro-fg hover:bg-giro-surface-2",
+        secondary: "bg-giro-default text-giro-fg hover:bg-giro-default-hover",
+        ghost: "text-giro-fg hover:bg-giro-default",
+        link: "font-semibold text-giro-accent-soft-foreground underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-5 has-[>svg]:px-4",
-        xs: "h-6 gap-1 px-2 text-giro-caption has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 px-3 text-xs has-[>svg]:px-2.5",
-        lg: "h-12 px-6 text-sm has-[>svg]:px-4",
-        xl: "h-14 px-7 text-sm has-[>svg]:px-5",
+        default: "h-10 px-4",
+        xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-9 gap-1.5 px-3.5 text-[13px]",
+        lg: "h-11 px-5 text-[15px]",
+        xl: "h-13 px-6 text-base [&_svg:not([class*='size-'])]:size-[18px]",
         icon: "size-9",
-        "icon-xs":
-          "size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-8",
-        "icon-lg": "size-12",
-        "icon-xl":
-          "size-14 [&_svg:not([class*='size-'])]:size-5",
+        "icon-lg": "size-10",
+        "icon-xl": "size-12 [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {

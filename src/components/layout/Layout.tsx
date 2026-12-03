@@ -1,23 +1,21 @@
 import { ReactNode } from "react";
-import { Header } from "./Header";
-import { Sidebar } from "./Sidebar";
+import { useQuery } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { AdminTopBar } from "./AdminTopBar";
+import { api } from "../../../convex/_generated/api";
 
-interface LayoutProps {
-  children: ReactNode;
-}
+export function Layout({ children }: { children: ReactNode }) {
+  const { signOut } = useAuthActions();
+  const viewer = useQuery(api.users.viewer);
 
-export function Layout({ children }: LayoutProps) {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="md:flex">
-        <Sidebar />
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
+    <div className="giro-ui min-h-screen bg-giro-bg font-giro text-giro-fg antialiased">
+      <AdminTopBar
+        userLabel={viewer?.name || viewer?.email || null}
+        userImage={viewer?.image ?? null}
+        onSignOut={() => void signOut()}
+      />
+      <main>{children}</main>
     </div>
   );
 }

@@ -1,94 +1,146 @@
-import "./admin.css";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { api } from "../../convex/_generated/api";
 import { Loading } from "../components/common/Loading";
 import { IssueList } from "../components/issues/IssueList";
-import { useState } from "react";
-import { SimpleSelect } from "../components/common/SimpleSelect";
+import { ISSUE_SEVERITY_LABELS, ISSUE_STATUS_LABELS, type IssueSeverity, type IssueStatus } from "../components/issues/issueLabels";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { IconBusca, IconFiltrar } from "@/components/giro/icons";
+import { EmptyState, PageContainer, PageHeader, SectionHeader } from "@/components/giro/page";
+
+const ALL = "todos";
+
+function FilterMenu<T extends string>({
+  label,
+  allLabel,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  allLabel: string;
+  value: T | typeof ALL;
+  options: Record<T, string>;
+  onChange: (value: T | typeof ALL) => void;
+}) {
+  const active = value !== ALL;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant={active ? "default" : "secondary"} className="px-3.5" aria-label={`Filtrar por ${label.toLowerCase()}`}>
+          <IconFiltrar />
+          {active ? options[value] : label}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuLabel>{label}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T | typeof ALL)}>
+          <DropdownMenuRadioItem value={ALL}>{allLabel}</DropdownMenuRadioItem>
+          {(Object.entries(options) as [T, string][]).map(([key, text]) => (
+            <DropdownMenuRadioItem key={key} value={key}>
+              {text}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function IssuesPage() {
-  const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [severityFilter, setSeverityFilter] = useState<string>("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<IssueStatus | typeof ALL>(ALL);
+  const [severity, setSeverity] = useState<IssueSeverity | typeof ALL>(ALL);
 
   const issues = useQuery(api.vehicleIssues.list, {
-    status: statusFilter
-      ? (statusFilter as "open" | "in_progress" | "resolved" | "closed")
-      : undefined,
-    severity: severityFilter
-      ? (severityFilter as "low" | "medium" | "high" | "critical")
-      : undefined,
+    status: status === ALL ? undefined : status,
+    severity: severity === ALL ? undefined : severity,
   });
 
-  if (issues === undefined) {
-    return <Loading text="Carregando problemas..." />;
-  }
+  const filtered = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!issues || !term) return issues;
+    return issues.filter((issue) =>
+      [issue.title, issue.description, issue.vehicle?.operationalPrefix, issue.vehicle?.plate]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("pt-BR")
+        .includes(term),
+    );
+  }, [issues, search]);
+
+  const hasFilters = search.trim() !== "" || status !== ALL || severity !== ALL;
 
   return (
-    <div className="admin-page space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-giro-heading leading-tight font-bold tracking-tight">Problemas</h1>
-          <p className="text-muted-foreground">
-            Gerencie os problemas e defeitos da frota
-          </p>
-        </div>
-        <Button onClick={() => navigate("/issues/new")}>
-          <Plus className="w-4 h-4 mr-2" />
-          Novo Problema
-        </Button>
-      </div>
-
-      {/* Filtros */}
-      <div className="flex flex-wrap gap-4 items-end rounded-2xl border bg-card p-4">
-        <div className="w-full sm:w-64">
-          <SimpleSelect
-            label="Status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            options={[
-              { value: "", label: "Todos" },
-              { value: "open", label: "Aberto" },
-              { value: "in_progress", label: "Em Andamento" },
-              { value: "resolved", label: "Resolvido" },
-              { value: "closed", label: "Fechado" },
-            ]}
-          />
-        </div>
-
-        <div className="w-full sm:w-64">
-          <SimpleSelect
-            label="Gravidade"
-            value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            options={[
-              { value: "", label: "Todas" },
-              { value: "low", label: "Baixa" },
-              { value: "medium", label: "Média" },
-              { value: "high", label: "Alta" },
-              { value: "critical", label: "Crítica" },
-            ]}
-          />
-        </div>
-
-        {(statusFilter || severityFilter) && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setStatusFilter("");
-              setSeverityFilter("");
-            }}
-          >
-            Limpar Filtros
+    <PageContainer>
+      <PageHeader
+        title="Problemas"
+        description="Defeitos e ocorrências relatados nas viaturas da frota."
+        actions={
+          <Button size="lg" asChild>
+            <Link to="/issues/new"><Plus />Novo problema</Link>
           </Button>
-        )}
-      </div>
+        }
+      />
 
-      {/* Lista de Problemas */}
-      <IssueList issues={issues} />
-    </div>
+      <section aria-labelledby="problemas-titulo" className="flex flex-col gap-3.5">
+        <SectionHeader
+          id="problemas-titulo"
+          title="Problemas registrados"
+          count={filtered?.length}
+          actions={
+            <>
+              <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-xl bg-white px-3.5 focus-within:ring-[3px] focus-within:ring-giro-accent/25 md:w-[300px]">
+                <IconBusca className="size-4 shrink-0 text-giro-muted" />
+                <span className="sr-only">Buscar problemas</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar por título ou viatura"
+                  className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-giro-muted"
+                />
+              </label>
+              <FilterMenu label="Status" allLabel="Todos" value={status} options={ISSUE_STATUS_LABELS} onChange={setStatus} />
+              <FilterMenu label="Gravidade" allLabel="Todas" value={severity} options={ISSUE_SEVERITY_LABELS} onChange={setSeverity} />
+              {hasFilters && (
+                <Button
+                  variant="ghost"
+                  className="px-3.5"
+                  onClick={() => {
+                    setSearch("");
+                    setStatus(ALL);
+                    setSeverity(ALL);
+                  }}
+                >
+                  Limpar filtros
+                </Button>
+              )}
+            </>
+          }
+        />
+
+        {filtered === undefined ? (
+          <Loading text="Carregando problemas..." />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title={hasFilters ? "Nenhum problema encontrado" : "Nenhum problema registrado"}
+            description={hasFilters ? "Ajuste a busca ou os filtros." : "Os problemas relatados nas viaturas aparecem aqui."}
+          />
+        ) : (
+          <IssueList issues={filtered} />
+        )}
+      </section>
+    </PageContainer>
   );
 }

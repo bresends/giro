@@ -1,57 +1,45 @@
 import { Link } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
+import { formatDayMonth } from "@/lib/giro";
 import { IssueStatusBadge } from "./IssueStatusBadge";
 import { IssueSeverityBadge } from "./IssueSeverityBadge";
+import type { IssueSeverity, IssueStatus } from "./issueLabels";
 import { Id } from "../../../convex/_generated/dataModel";
 
-interface IssueCardProps {
-  issue: {
-    _id: Id<"vehicleIssues">;
-    title: string;
-    description: string;
-    severity: "low" | "medium" | "high" | "critical";
-    status: "open" | "in_progress" | "resolved" | "closed";
-    reportedDate: number;
-    vehicle: {
-      _id: Id<"vehicles">;
-      operationalPrefix: string;
-      plate: string;
-    } | null;
-  };
+export interface IssueSummary {
+  _id: Id<"vehicleIssues">;
+  title: string;
+  description: string;
+  severity: IssueSeverity;
+  status: IssueStatus;
+  reportedDate: number;
+  vehicle: {
+    _id: Id<"vehicles">;
+    operationalPrefix: string;
+    plate: string;
+  } | null;
 }
 
-export function IssueCard({ issue }: IssueCardProps) {
+/** Card do problema no celular, no formato dos cards de viatura. */
+export function IssueCard({ issue }: { issue: IssueSummary }) {
   return (
-    <Link className="block rounded-2xl" to={`/issues/${issue._id}`}>
-      <Card className="h-full shadow-none transition-colors hover:border-ring">
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between mb-3">
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold mb-1">{issue.title}</h3>
-              {issue.vehicle && (
-                <p className="text-sm text-muted-foreground">
-                  {issue.vehicle.operationalPrefix} - {issue.vehicle.plate}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-col gap-1 items-end">
-              <IssueStatusBadge status={issue.status} />
-              <IssueSeverityBadge severity={issue.severity} />
-            </div>
-          </div>
-
-          <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-            {issue.description}
-          </p>
-
-          <div className="text-xs text-muted-foreground">
-            Reportado em:{" "}
-            {new Intl.DateTimeFormat("pt-BR", {
-              dateStyle: "short",
-            }).format(new Date(issue.reportedDate))}
-          </div>
-        </CardContent>
-      </Card>
+    <Link
+      to={`/issues/${issue._id}`}
+      className="flex flex-col gap-3 rounded-[20px] bg-white p-5 transition-colors hover:bg-giro-surface-2 focus-visible:outline-2 focus-visible:outline-giro-accent"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[15px] font-semibold">{issue.title}</span>
+          <span className="text-xs text-giro-muted">
+            {issue.vehicle ? `${issue.vehicle.operationalPrefix} · ${issue.vehicle.plate} · ` : ""}
+            reportado em {formatDayMonth(issue.reportedDate)}
+          </span>
+        </div>
+      </div>
+      <p className="line-clamp-2 text-[13px] text-giro-muted">{issue.description}</p>
+      <div className="flex flex-wrap gap-1.5">
+        <IssueSeverityBadge severity={issue.severity} />
+        <IssueStatusBadge status={issue.status} />
+      </div>
     </Link>
   );
 }

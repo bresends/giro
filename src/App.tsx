@@ -24,6 +24,7 @@ import { DesignSystemPage } from "./pages/DesignSystemPage";
 import { DesignSystemButtonPage } from "./pages/DesignSystemButtonPage";
 import { LoginPage } from "./pages/LoginPage";
 import { Toaster } from "@/components/ui/sonner";
+import { EmptyState, PageContainer, PageHeader } from "@/components/giro/page";
 
 export default function App() {
   return (
@@ -123,10 +124,10 @@ export default function App() {
                   <Route
                     path="/settings"
                     element={
-                      <section className="space-y-4">
-                        <h1 className="text-giro-heading font-bold tracking-tight">Configurações</h1>
-                        <p className="rounded-2xl border bg-card p-6 text-muted-foreground">Em construção</p>
-                      </section>
+                      <PageContainer>
+                        <PageHeader title="Configurações" description="Preferências da administração do GIRO." />
+                        <EmptyState title="Em construção" description="As configurações vão aparecer aqui." />
+                      </PageContainer>
                     }
                   />
 

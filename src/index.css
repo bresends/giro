@@ -48,7 +48,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: "Barlow", Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Bebas Neue", Impact, sans-serif;
   --font-condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-mono: Menlo, Monaco, Consolas, monospace;
@@ -111,19 +111,19 @@
   --card-foreground: #16191c;
   --popover: #ffffff;
   --popover-foreground: #16191c;
-  --primary: #dc2626;
+  --primary: #c91b1f;
   --primary-foreground: #ffffff;
-  --secondary: #e4e7ea;
+  --secondary: #e9ecef;
   --secondary-foreground: #16191c;
   --muted: #f1f3f5;
-  --muted-foreground: #60656a;
+  --muted-foreground: #686d72;
   --accent: #ffebea;
   --accent-foreground: #991618;
-  --destructive: #dc2626;
+  --destructive: #c91b1f;
   --destructive-foreground: #ffffff;
-  --border: #dce0e4;
-  --input: #bac1c7;
-  --ring: #dc2626;
+  --border: #e6e9ec;
+  --input: #e6e9ec;
+  --ring: #c91b1f;
 
   --success: #e2f2e4;
   --success-foreground: #0d6816;
@@ -151,7 +151,7 @@
   --sidebar-border: var(--border);
   --sidebar-ring: #dc2626;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
 }
 
