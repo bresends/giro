@@ -51,7 +51,13 @@ export function DashboardPage() {
           <Metric
             label="Alertas"
             value={alertsSummary.total}
-            sub={alertsSummary.critical > 0 ? `${alertsSummary.critical} críticos` : "Tudo em ordem"}
+            sub={
+              alertsSummary.total === 0
+                ? "Tudo em ordem"
+                : alertsSummary.critical > 0
+                  ? `${alertsSummary.critical} ${alertsSummary.critical === 1 ? "crítico" : "críticos"}`
+                  : "Nenhum crítico"
+            }
             tone={alertsSummary.critical > 0 ? "accent" : undefined}
           />
         </MetricsPanel>
