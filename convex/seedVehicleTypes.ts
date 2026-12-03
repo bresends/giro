@@ -32,7 +32,7 @@ export const seedInitialTypes = mutation({
       },
       {
         name: "ASA",
-        description: "Auto Salvamento Aquático",
+        description: "Auto Salvamento Avançado",
         maintenanceRules: {
           kmInterval: 5000,
           timeInterval: 180,
