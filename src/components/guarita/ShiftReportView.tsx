@@ -144,7 +144,7 @@ export interface ShiftReportViewProps {
   now?: number;
 }
 
-/** Relatório do plantão (`design/hero.pen` → `Guarita · Relatório do plantão · 2 Página`). */
+/** Relatório do plantão. */
 export function ShiftReportView({
   shift,
   shifts,

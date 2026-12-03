@@ -148,8 +148,8 @@ export default function App() {
 }
 
 /**
- * Em desenvolvimento, `/design-review/*` mostra só as telas de revisão visual contra
- * `design/hero.pen`, sem login; nas demais rotas segue o app normal.
+ * Em desenvolvimento, `/design-review/*` mostra só as telas de revisão visual, sem login;
+ * nas demais rotas segue o app normal.
  */
 function ReviewGate({ children }: { children: React.ReactNode }) {
   const location = useLocation();

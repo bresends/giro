@@ -1,8 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Ilustrações isométricas flat das viaturas, exportadas de `design/hero.pen`
- * (componentes `Viatura * · CBMGO · L` e frame `VTR · XL · Variações`).
+ * Ilustrações isométricas flat das viaturas.
  * O mapa usa o nome do tipo de viatura (`vehicleTypes.name`).
  */
 const ILLUSTRATION_BY_TYPE: Record<string, string> = {

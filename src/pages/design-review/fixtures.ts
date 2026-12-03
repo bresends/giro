@@ -1,6 +1,5 @@
 /**
- * Dados de exemplo copiados de `design/hero.pen`, para comparar as telas com o design
- * na rota de revisão (somente em desenvolvimento).
+ * Dados de exemplo para a rota de revisão visual (somente em desenvolvimento).
  */
 import type { Movement } from "@/components/guarita/types";
 import type { RoteiroSection } from "@/components/checklist/parseRoteiro";

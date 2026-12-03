@@ -50,9 +50,8 @@ function Avatar({ label, image, className }: { label: string | null; image?: str
 }
 
 /**
- * Topbar da direção "Placar" (`design/hero.pen`).
- * Desktop (lg+): `Guarita · Ícones Gravity UI` → Top Bar.
- * Celular: `Checklist · Mobile` → Top Bar; navegação e "Sair" ficam no menu do avatar.
+ * Topbar da direção "Placar".
+ * Celular: navegação e "Sair" ficam no menu do avatar.
  */
 export function GuaritaTopBar({ current, userLabel, userImage, movements, now, destinations = { guarita: "/guarita", checklist: "/checklist", report: "/guarita/relatorio" }, onSignOut }: GuaritaTopBarProps) {
   const alerts = movements?.filter(m => transitState(now - m.departureTime) !== "normal")

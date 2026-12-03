@@ -7,9 +7,8 @@ import { RichTextRenderer } from "../common/RichTextRenderer";
 import type { RoteiroSection } from "./parseRoteiro";
 
 /**
- * Passos do checklist na direção "Placar" (`design/hero.pen`):
- * `Checklist · Mobile · 1 Viatura identificada`, `Checklist · 2 Conferência · B+A · Cartão da viatura`
- * e `Checklist · 3 Enviado · Destaque 2 · Viatura`. Componentes só de apresentação.
+ * Passos do checklist na direção "Placar": viatura identificada, conferência com o cartão
+ * da viatura e envio. Componentes só de apresentação.
  */
 
 export type ChecklistRole = "motorista" | "comandante";

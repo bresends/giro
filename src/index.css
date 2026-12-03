@@ -64,7 +64,7 @@
   --shadow-lg: 0 0 transparent;
 }
 
-/* Direção "Placar" (test.pen): guarita e checklist. Valores Light; Dark ainda pendente. */
+/* Direção "Placar": guarita e checklist. Valores Light; Dark ainda pendente. */
 @theme {
   --text-giro-heading: 1.75rem;
   --text-giro-caption: 0.625rem;
@@ -213,7 +213,7 @@
 
 
 /*
- * Direção "Placar": o Pencil usa a altura de linha natural da fonte (~1,21 na Inter).
+ * Direção "Placar": altura de linha natural da fonte (~1,21 na Inter).
  * Fora de camadas para vencer as alturas embutidas em `text-sm`/`text-xs`; elementos com
  * `leading-*` explícito (alturas definidas no design) ficam fora da regra.
  * `.giro-ui` fica no shell da guarita/checklist e nos modais (que abrem em portal).

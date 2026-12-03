@@ -1,5 +1,5 @@
 /**
- * Ícones exatamente como em `design/hero.pen` (guarita), gerados a partir das geometrias do arquivo.
+ * Ícones da guarita.
  * Herdam a cor do texto (`currentColor`); o tamanho padrão é 16px, como no design.
  */
 import type { SVGProps } from "react";
