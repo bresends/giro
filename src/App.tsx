@@ -1,6 +1,8 @@
 "use client";
 
-import { Authenticated, Unauthenticated } from "convex/react";
+import { Authenticated, Unauthenticated, useQuery } from "convex/react";
+import type { ReactNode } from "react";
+import { api } from "../convex/_generated/api";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Layout } from "./components/layout/Layout";
 import { GuaritaLayout } from "./components/layout/GuaritaLayout";
@@ -31,6 +33,7 @@ export default function App() {
       <Toaster />
       <ReviewGate>
       <Authenticated>
+        <CollectiveAccountGate>
         <Routes>
           {import.meta.env.DEV && (
             <>
@@ -126,6 +129,7 @@ export default function App() {
             }
           />
         </Routes>
+        </CollectiveAccountGate>
       </Authenticated>
       <Unauthenticated>
         <Routes>
@@ -150,5 +154,12 @@ function ReviewGate({ children }: { children: React.ReactNode }) {
       </Routes>
     );
   }
+  return <>{children}</>;
+}
+
+function CollectiveAccountGate({ children }: { children: ReactNode }) {
+  const viewer = useQuery(api.users.viewer);
+  if (viewer === undefined) return null;
+  if (viewer?.blockedReason) return <LoginPage blockedMessage={viewer.blockedReason} />;
   return <>{children}</>;
 }

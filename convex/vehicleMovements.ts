@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { query, mutation, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { getIndividualUserId } from "./collectiveAccounts";
 
 // Helper: get current KM for a vehicle from its latest completed movement
 export async function getCurrentKm(ctx: QueryCtx, vehicleId: Id<"vehicles">) {
@@ -107,7 +107,7 @@ export const listRecent = query({
 export const listInTransit = query({
   args: {},
   handler: async (ctx) => {
-    if (!(await getAuthUserId(ctx))) throw new Error("Autenticação necessária");
+    if (!(await getIndividualUserId(ctx))) throw new Error("Autenticação necessária");
 
     const movements = await ctx.db
       .query("vehicleMovements")
@@ -126,7 +126,7 @@ export const listShiftMovements = query({
     endMs: v.optional(v.number()),
   },
   handler: async (ctx, { startMs, endMs }) => {
-    if (!(await getAuthUserId(ctx))) throw new Error("Autenticação necessária");
+    if (!(await getIndividualUserId(ctx))) throw new Error("Autenticação necessária");
 
     if (startMs !== undefined || endMs !== undefined) {
       // A mudança de horário de verão pode estender um plantão para 25 horas.
@@ -307,7 +307,7 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     // Get logged in user
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
 
     // Check if vehicle exists
     const vehicle = await ctx.db.get(args.vehicleId);
@@ -366,7 +366,7 @@ export const registerArrival = mutation({
   },
   handler: async (ctx, args) => {
     // Get logged in user
-    const userId = await getAuthUserId(ctx);
+    const userId = await getIndividualUserId(ctx);
 
     const movement = await ctx.db.get(args.id);
     if (!movement) {
