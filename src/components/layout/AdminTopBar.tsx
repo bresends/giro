@@ -21,7 +21,6 @@ const NAVIGATION = [
   { name: "Manutenções", path: "/maintenance" },
   { name: "Problemas", path: "/issues" },
   { name: "Checklists", path: "/admin/checklists" },
-  { name: "Configurações", path: "/settings" },
 ];
 
 function isActive(pathname: string, path: string) {
