@@ -12,7 +12,7 @@ const ILLUSTRATION_BY_TYPE: Record<string, string> = {
   UR: "ur", // Unidade de Resgate
   ABT: "abt", // Auto Bomba Tanque
   ABTS: "abt", // Auto Bomba Tanque e Salvamento
-  ASA: "s10", // Auto Salvamento Aquático: S10 cabine dupla
+  ASA: "s10", // Auto Salvamento Avançado: S10 cabine dupla
   AV: "av", // Auto Vistoria: sedã de passeio
 };
 
