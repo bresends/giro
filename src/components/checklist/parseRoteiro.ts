@@ -23,7 +23,8 @@ function isBoldTitle(el: Element) {
 /**
  * Converte o HTML do template (Tiptap) em seções com itens numerados.
  * Títulos (h1–h6 ou parágrafo todo em negrito) abrem seções; itens de lista viram itens.
- * Retorna `null` quando não há listas: nesse caso a página mostra o texto rico original.
+ * Retorna `null` quando não há listas ou quando há texto fora delas: nesse caso a página mostra o texto rico
+ * original, para nenhum item escrito como parágrafo comum ficar de fora.
  */
 export function parseRoteiro(html: string): RoteiroSection[] | null {
   if (typeof DOMParser === "undefined") return null;
@@ -64,7 +65,9 @@ export function parseRoteiro(html: string): RoteiroSection[] | null {
           itemCount++;
         }
       }
+      continue;
     }
+    if (clean(el.textContent)) return null;
   }
 
   if (itemCount === 0) return null;
