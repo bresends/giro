@@ -100,7 +100,7 @@ export function InTransitBoard({
               <li
                 key={movement._id}
                 className={cn(
-                  "flex h-[252px] flex-col gap-3.5 rounded-[20px] p-4 transition-colors duration-200 ease-out motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-200",
+                  "flex min-h-[252px] flex-col gap-3.5 rounded-[20px] p-4 transition-colors duration-200 ease-out motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-200",
                   s.tile,
                 )}
               >
