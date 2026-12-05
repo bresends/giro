@@ -13,6 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 import { driverName, type Movement } from "./types";
 
+const ONE_HOUR = 60 * 60 * 1000;
+
 const TILE_STYLES: Record<
   TransitState,
   { tile: string; plate: string; prefix: string; sub: string; button: "onState" | "primary" }
@@ -121,7 +123,12 @@ export function InTransitBoard({
 
                 <div className="flex items-end justify-between gap-2">
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-[34px] font-bold tracking-[-0.8px] tabular-nums">
+                    <span
+                      className={cn(
+                        "font-bold whitespace-nowrap tabular-nums",
+                        elapsed >= ONE_HOUR ? "text-[28px] tracking-[-0.6px]" : "text-[34px] tracking-[-0.8px]",
+                      )}
+                    >
                       {formatDuration(elapsed)}
                     </span>
                     <span className={cn("w-[172px] text-xs", s.sub)}>

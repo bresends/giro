@@ -31,7 +31,7 @@ function illustrationFor(type?: string | null) {
  * - `hero`: quadro 120×90, ilustração em (−12, −9): tela de checklist enviado
  */
 const PLACEMENT = {
-  card: { box: "h-[72px] w-24", img: "-top-[11px] -left-[29px]" },
+  card: { box: "h-[72px] w-[96px]", img: "-top-[11px] -left-[29px]" },
   hero: { box: "h-[90px] w-[120px]", img: "-top-[9px] -left-3" },
 } as const;
 
