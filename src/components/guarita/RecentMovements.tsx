@@ -92,7 +92,7 @@ function RowActions({
 
 /** Colunas do design (1440px); entre lg e xl uma versão compacta para caber. */
 const COLUMNS =
-  "grid items-center gap-3 px-4 grid-cols-[60px_80px_minmax(120px,1fr)_minmax(0,1.2fr)_68px_76px_64px_96px_64px_72px] xl:gap-4 xl:grid-cols-[80px_110px_minmax(150px,1fr)_minmax(0,1.2fr)_88px_88px_80px_104px_80px_76px]";
+  "grid items-center gap-3 px-4 grid-cols-[60px_80px_minmax(140px,1.8fr)_minmax(0,1fr)_68px_76px_64px_96px_64px_72px] xl:gap-4 xl:grid-cols-[80px_96px_minmax(240px,1.8fr)_minmax(0,1fr)_80px_88px_80px_96px_72px_76px]";
 
 /** Últimas saídas (`listRecent`): mostra as 25 mais recentes de uma vez; "Hoje" filtra o dia. */
 const VISIBLE = 25;
