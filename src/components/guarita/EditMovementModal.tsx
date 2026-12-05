@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ComboboxSelect } from "@/components/common/ComboboxSelect";
+import { DateInput } from "@/components/common/DateInput";
+import { fromDateTimeInput, toDateTimeInput } from "@/lib/dateInput";
 
 interface Movement {
   _id: Id<"vehicleMovements">;
@@ -54,14 +56,6 @@ interface EditMovementModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   movement: Movement | null;
-}
-
-/** Data local no formato do input type="date" (toISOString usaria UTC). */
-function toLocalDateInput(date: Date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 function Field({
@@ -104,10 +98,8 @@ export function EditMovementModal({
     notes: "",
     departureKm: 0,
     arrivalKm: 0,
-    departureDate: "",
-    departureTime: "",
-    arrivalDate: "",
-    arrivalTime: "",
+    departure: "",
+    arrival: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -116,14 +108,6 @@ export function EditMovementModal({
   // Load movement data when dialog opens
   useEffect(() => {
     if (open && movement) {
-      const departureDate = new Date(movement.departureTime);
-      const departureDateStr = toLocalDateInput(departureDate);
-      const departureTimeStr = departureDate.toTimeString().slice(0, 5);
-
-      const arrivalDate = movement.arrivalTime ? new Date(movement.arrivalTime) : null;
-      const arrivalDateStr = arrivalDate ? toLocalDateInput(arrivalDate) : "";
-      const arrivalTimeStr = arrivalDate ? arrivalDate.toTimeString().slice(0, 5) : "";
-
       setFormData({
         vehicleId: movement.vehicleId,
         personnelId: movement.personnelId,
@@ -132,10 +116,8 @@ export function EditMovementModal({
         notes: movement.notes || "",
         departureKm: movement.departureKm,
         arrivalKm: movement.arrivalKm || 0,
-        departureDate: departureDateStr,
-        departureTime: departureTimeStr,
-        arrivalDate: arrivalDateStr,
-        arrivalTime: arrivalTimeStr,
+        departure: toDateTimeInput(movement.departureTime),
+        arrival: movement.arrivalTime !== undefined ? toDateTimeInput(movement.arrivalTime) : "",
       });
       setError(null);
     }
@@ -157,21 +139,21 @@ export function EditMovementModal({
       return;
     }
 
+    const departureTimestamp = fromDateTimeInput(formData.departure);
+    if (departureTimestamp === null) {
+      setError("Informe a data e o horário da saída no formato dd/mm/aaaa, hh:mm");
+      return;
+    }
+
+    const arrivalTimestamp = formData.arrival ? fromDateTimeInput(formData.arrival) : undefined;
+    if (arrivalTimestamp === null) {
+      setError("Informe a data e o horário da chegada no formato dd/mm/aaaa, hh:mm");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      // Converter data/hora para timestamp
-      const departureTimestamp = new Date(
-        `${formData.departureDate}T${formData.departureTime}`
-      ).getTime();
-
-      let arrivalTimestamp: number | undefined = undefined;
-      if (formData.arrivalDate && formData.arrivalTime) {
-        arrivalTimestamp = new Date(
-          `${formData.arrivalDate}T${formData.arrivalTime}`
-        ).getTime();
-      }
-
       await updateMovement({
         id: movement._id,
         vehicleId: formData.vehicleId,
@@ -325,56 +307,26 @@ export function EditMovementModal({
             </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field id="departureDate" text="Data saída" isRequired>
-              <Input
-                id="departureDate"
-                type="date"
-                value={formData.departureDate}
-                onChange={(e) =>
-                  setFormData({ ...formData, departureDate: e.target.value })
-                }
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="departure" text="Saída" isRequired>
+              <DateInput
+                id="departure"
+                includeTime
+                clearable={false}
+                calendarLabel="Escolher data e horário da saída"
+                value={formData.departure}
+                onValueChange={(departure) => setFormData({ ...formData, departure })}
                 required
-                className={giroField}
               />
             </Field>
 
-            <Field id="departureTime" text="Horário saída" isRequired>
-              <Input
-                id="departureTime"
-                type="time"
-                value={formData.departureTime}
-                onChange={(e) =>
-                  setFormData({ ...formData, departureTime: e.target.value })
-                }
-                required
-                className={giroField}
-              />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field id="arrivalDate" text="Data chegada">
-              <Input
-                id="arrivalDate"
-                type="date"
-                value={formData.arrivalDate}
-                onChange={(e) =>
-                  setFormData({ ...formData, arrivalDate: e.target.value })
-                }
-                className={giroField}
-              />
-            </Field>
-
-            <Field id="arrivalTime" text="Horário chegada">
-              <Input
-                id="arrivalTime"
-                type="time"
-                value={formData.arrivalTime}
-                onChange={(e) =>
-                  setFormData({ ...formData, arrivalTime: e.target.value })
-                }
-                className={giroField}
+            <Field id="arrival" text="Chegada">
+              <DateInput
+                id="arrival"
+                includeTime
+                calendarLabel="Escolher data e horário da chegada"
+                value={formData.arrival}
+                onValueChange={(arrival) => setFormData({ ...formData, arrival })}
               />
             </Field>
           </div>
