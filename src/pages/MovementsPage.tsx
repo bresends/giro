@@ -47,6 +47,8 @@ import {
   type TransitState,
 } from "@/lib/giro";
 import { cn } from "@/lib/utils";
+import { DateInput } from "@/components/common/DateInput";
+import { parseDateInput } from "@/lib/dateInput";
 
 type Movement = GuaritaMovement & { registeredByDepartureName?: string | null };
 type StatusFilter = "all" | "em_transito" | "concluido";
@@ -171,8 +173,10 @@ export function MovementsPage() {
     vehicleId?: Id<"vehicles">;
     status?: "em_transito" | "concluido";
   } = {};
-  if (startDate) queryArgs.startDate = new Date(startDate + "T00:00:00").getTime();
-  if (endDate) queryArgs.endDate = new Date(endDate + "T23:59:59.999").getTime();
+  const startDay = parseDateInput(startDate);
+  const endDay = parseDateInput(endDate);
+  if (startDay) queryArgs.startDate = new Date(startDay + "T00:00:00").getTime();
+  if (endDay) queryArgs.endDate = new Date(endDay + "T23:59:59.999").getTime();
   if (vehicleFilter !== "all") queryArgs.vehicleId = vehicleFilter as Id<"vehicles">;
   if (statusFilter !== "all") queryArgs.status = statusFilter;
 
@@ -203,7 +207,7 @@ export function MovementsPage() {
     return <Loading text="Carregando movimentações..." />;
   }
 
-  const hasServerFilters = Boolean(startDate || endDate || vehicleFilter !== "all" || statusFilter !== "all");
+  const hasServerFilters = Boolean(startDay || endDay || vehicleFilter !== "all" || statusFilter !== "all");
   const hasFilters = hasServerFilters || search.trim() !== "";
 
   const inTransitCount = movements.filter((m) => m.status === "em_transito").length;
@@ -298,24 +302,30 @@ export function MovementsPage() {
             />
           </div>
 
-          <label className="flex items-center gap-1.5 rounded-xl bg-white pl-3.5 text-sm text-giro-muted focus-within:ring-[3px] focus-within:ring-giro-accent/25">
-            De
-            <input
-              type="date"
+          <div className="w-full sm:w-48">
+            <DateInput
+              aria-label="Data inicial"
+              calendarLabel="Escolher data inicial"
+              leading="De"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="h-10 bg-transparent pr-3 text-giro-fg outline-none"
+              onValueChange={setStartDate}
+              max={endDay || undefined}
+              groupClassName="h-10 border-0"
+              className="text-sm"
             />
-          </label>
-          <label className="flex items-center gap-1.5 rounded-xl bg-white pl-3.5 text-sm text-giro-muted focus-within:ring-[3px] focus-within:ring-giro-accent/25">
-            Até
-            <input
-              type="date"
+          </div>
+          <div className="w-full sm:w-48">
+            <DateInput
+              aria-label="Data final"
+              calendarLabel="Escolher data final"
+              leading="Até"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="h-10 bg-transparent pr-3 text-giro-fg outline-none"
+              onValueChange={setEndDate}
+              min={startDay || undefined}
+              groupClassName="h-10 border-0"
+              className="text-sm"
             />
-          </label>
+          </div>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

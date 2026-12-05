@@ -48,9 +48,12 @@ export function ComboboxSelect({
   const inputId = id ?? generatedId;
   const [dialogContainer, setDialogContainer] = useState<HTMLElement | undefined>(undefined);
 
-  // Dentro de um Dialog modal, o popup precisa ser renderizado no próprio Dialog para continuar clicável.
+  // Dentro de um Dialog modal, o popup precisa ser renderizado no próprio Dialog (ou no Popover aberto
+  // sobre ele) para continuar clicável.
   const wrapperRef = useCallback((node: HTMLDivElement | null) => {
-    setDialogContainer(node?.closest<HTMLElement>("[data-slot=dialog-content]") ?? undefined);
+    setDialogContainer(
+      node?.closest<HTMLElement>("[data-slot=popover-content], [data-slot=dialog-content]") ?? undefined,
+    );
   }, []);
 
   const selected = options.find((option) => option.value === value) ?? null;
