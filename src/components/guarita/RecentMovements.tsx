@@ -92,7 +92,7 @@ function RowActions({
 
 /** Colunas do design (1440px); entre lg e xl uma versão compacta para caber. */
 const COLUMNS =
-  "grid items-center gap-3 px-4 grid-cols-[60px_64px_80px_minmax(120px,1fr)_minmax(0,1.2fr)_68px_76px_96px_64px_72px] xl:gap-4 xl:grid-cols-[80px_80px_110px_minmax(150px,1fr)_minmax(0,1.2fr)_88px_88px_104px_80px_76px]";
+  "grid items-center gap-3 px-4 grid-cols-[60px_80px_minmax(120px,1fr)_minmax(0,1.2fr)_68px_76px_64px_96px_64px_72px] xl:gap-4 xl:grid-cols-[80px_110px_minmax(150px,1fr)_minmax(0,1.2fr)_88px_88px_80px_104px_80px_76px]";
 
 /** Últimas saídas (`listRecent`): mostra as 25 mais recentes de uma vez; "Hoje" filtra o dia. */
 const VISIBLE = 25;
@@ -229,12 +229,12 @@ export function RecentMovements({
             <div role="rowgroup">
               <div role="row" className={cn(COLUMNS, "h-9 text-xs font-medium text-giro-muted")}>
                 <span role="columnheader">Saída</span>
-                <span role="columnheader">Chegada</span>
                 <span role="columnheader">Viatura</span>
                 <span role="columnheader">Motorista</span>
                 <span role="columnheader">Destino</span>
                 <span role="columnheader" className="text-right">KM saída</span>
                 <span role="columnheader" className="text-right">KM chegada</span>
+                <span role="columnheader" className="text-right">Chegada</span>
                 <span role="columnheader" className="text-right">Tempo fora</span>
                 <span role="columnheader" className="text-right">Distância</span>
                 <span role="columnheader" className="sr-only">Ações</span>
@@ -254,16 +254,6 @@ export function RecentMovements({
                       <span className="text-sm font-medium tabular-nums">{formatTime(m.departureTime)}</span>
                       <span className="text-xs text-giro-muted tabular-nums">{formatDayMonth(m.departureTime)}</span>
                     </div>
-                    <div role="cell" className="flex flex-col gap-0.5">
-                      {m.arrivalTime !== undefined ? (
-                        <>
-                          <span className="text-sm font-medium tabular-nums">{formatTime(m.arrivalTime)}</span>
-                          <span className="text-xs text-giro-muted tabular-nums">{formatDayMonth(m.arrivalTime)}</span>
-                        </>
-                      ) : (
-                        <span className="text-sm text-giro-muted">—</span>
-                      )}
-                    </div>
                     <div role="cell" className="truncate text-sm font-semibold">
                       {m.vehicle?.operationalPrefix ?? "—"}
                     </div>
@@ -278,6 +268,16 @@ export function RecentMovements({
                     <div role="cell" className="text-right text-sm tabular-nums">{formatKm(m.departureKm)}</div>
                     <div role="cell" className={cn("text-right text-sm tabular-nums", m.arrivalKm === undefined && "text-giro-muted")}>
                       {formatKm(m.arrivalKm)}
+                    </div>
+                    <div role="cell" className="flex flex-col items-end gap-0.5">
+                      {m.arrivalTime !== undefined ? (
+                        <>
+                          <span className="text-sm font-medium tabular-nums">{formatTime(m.arrivalTime)}</span>
+                          <span className="text-xs text-giro-muted tabular-nums">{formatDayMonth(m.arrivalTime)}</span>
+                        </>
+                      ) : (
+                        <span className="text-sm text-giro-muted">—</span>
+                      )}
                     </div>
                     <div role="cell" className="flex justify-end text-sm tabular-nums">
                       {inTransit ? (
